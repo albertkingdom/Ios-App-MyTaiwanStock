@@ -1,0 +1,1337 @@
+# ci-build-workflow Specification
+
+## Purpose
+
+TBD - created by archiving change 'setup-github-actions-ci'. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: Automatic build and test on pull requests
+The system SHALL run a GitHub Actions workflow that builds the `MyTaiwanStock` app target, the `StockWidgetExtension` target, and the `LiveActivityExtension` target, and executes the `MyTaiwanStockTests` unit test target, whenever a pull request targeting the `mvvm` branch is opened or updated.
+
+#### Scenario: PR opened against mvvm triggers workflow
+- **WHEN** a contributor opens a pull request with `mvvm` as the base branch
+- **THEN** GitHub Actions SHALL start a workflow run named `CI` for that pull request
+
+#### Scenario: New commits pushed to an open PR re-trigger the workflow
+- **WHEN** a contributor pushes new commits to the source branch of an already-open pull request targeting `mvvm`
+- **THEN** GitHub Actions SHALL start a new `CI` workflow run reflecting the latest commit
+
+
+<!-- @trace
+source: setup-github-actions-ci
+updated: 2026-10-26
+code:
+  - MyTaiwanStock/Model/OnlineDB/FavList.swift
+  - MyTaiwanStock/Model/Sender.swift
+  - MyTaiwanStock/zh-Hant.lproj/Main.strings
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportViewModelTests.swift
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock.xcdatamodel/contents
+  - MyTaiwanStock/Model/Fee.swift
+  - MyTaiwanStock/Util/StockListRefresher.swift
+  - MyTaiwanStock/View Controller/AddDividendViewController.swift
+  - MyTaiwanStock/View Controller/AddStockNoViewController.swift
+  - fastlane/Appfile
+  - MyTaiwanStock/View/NewsListTableViewCell2.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportFlowTests.swift
+  - MyTaiwanStock/View Controller/View Model/AddHistoryViewModel.swift
+  - MyTaiwanStock/Screens/StockDetail/View/NewHistoryTableViewCell.xib
+  - MyTaiwanStockTests/ChartServiceTests.swift
+  - MyTaiwanStock/Screens/StockList/Model/MyStockList.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotVisionFixtures.swift
+  - MyTaiwanStock/View/StatisticDividendTableViewCell.xib
+  - MyTaiwanStock/Screens/Chat/Services/UnreadManager.swift
+  - MyTaiwanStock/View/HistoryCellModel.swift
+  - MyTaiwanStockTests/ResizableLayoutTests.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListRefresherTests.swift
+  - MyTaiwanStock/Screens/Statistics/ViewModel/StatisticViewModel.swift
+  - MyTaiwanStock/Model/MyStockList.swift
+  - MyTaiwanStock/Screens/TradeImport/Coordinator/TradeImportFlow.swift
+  - MyTaiwanStock/View Controller/StatisticViewController.swift
+  - MyTaiwanStock/ShareImport/PendingImportCoordinator.swift
+  - MyTaiwanStock/Screens/StockList/Coordinator/StockListCoordinator.swift
+  - MyTaiwanStock/View Controller/View Model/AddListViewModel.swift
+  - MyTaiwanStock/Screens/News/View/NewsListTableViewCell2.swift
+  - MyTaiwanStock/Model/OneDayStockInfo.swift
+  - MyTaiwanStock/SharedUI/FloatingButtonManager.swift
+  - scripts/generate_stock_list.py
+  - MyTaiwanStock/Base.lproj/Main.storyboard
+  - MyTaiwanStock/Util/ICloudBackupService.swift
+  - MyTaiwanStock/ShareImport/PendingBatchImageSource.swift
+  - MyTaiwanStock/View Controller/WalkthroughViewController.swift
+  - MyTaiwanStock/TradeCost/Model/FeeTaxFields.swift
+  - MyTaiwanStock/View/NewHistoryTableViewCell.xib
+  - MyTaiwanStockTests/TradeCost/FeeCalculatorTests.swift
+  - MyTaiwanStock/View Controller/DividendDetailViewController.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticStockTableViewCell.xib
+  - MyTaiwanStock/Screens/StockList/Model/StockNoStruct.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeImageSource.swift
+  - MyTaiwanStock/Util/StockListParser.swift
+  - MyTaiwanStockTests/SharedUI/FloatingButtonManagerTests.swift
+  - MyTaiwanStock/App/AppDelegate.swift
+  - MyTaiwanStock/OverViewCaculator.swift
+  - MyTaiwanStock/Util/StoreSchemaCompatibilityChecking.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticTableViewCell.swift
+  - MyTaiwanStock/Screens/News/ViewModel/NewsListViewModel.swift
+  - MyTaiwanStock/View/NewsListCellViewModel.swift
+  - MyTaiwanStockTests/BackupDestinationTests.swift
+  - MyTaiwanStock/FontManager.swift
+  - MyTaiwanStock/Shared/Model/HistoryOnline.swift
+  - MyTaiwanStock/ShareImport/SharedWithExtension/ShareImageImporter.swift
+  - MyTaiwanStock/View Controller/AddListViewController.swift
+  - MyTaiwanStock/Util/ChartService.swift
+  - MyTaiwanStockTests/StockMarketLookupTests.swift
+  - ShareExtension/ShareExtension.entitlements
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock 2.xcdatamodel/contents
+  - MyTaiwanStock/Resources/StockList.json
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotFixtures.swift
+  - MyTaiwanStockTests/Screens/StockList/TestStockListViewModel.swift
+  - MyTaiwanStock/Util/StockListRepository.swift
+  - .github/workflows/ci.yml
+  - MyTaiwanStock/Screens/TradeEntry/ViewController/AddHistoryViewController.swift
+  - MyTaiwanStock/Repository/NetworkServiceImpl.swift
+  - MyTaiwanStockTests/Screens/StockDetail/StockDetailOverviewTests.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewModel/HistoryCellModel.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/StockListViewController.swift
+  - MyTaiwanStock/View/StatisticStockTableViewCell.swift
+  - MyTaiwanStock/Util/LocalDBService.swift
+  - MyTaiwanStock/View Controller/View Model/NewsListViewModel.swift
+  - MyTaiwanStock/Screens/Dividend/ViewController/DividendDetailViewController.swift
+  - MyTaiwanStock/View Controller/AccountViewController.swift
+  - MyTaiwanStockTests/TradeCost/FeeSettingsTests.swift
+  - MyTaiwanStock/ShareImport/SharedWithExtension/PendingImportStore.swift
+  - MyTaiwanStock/View Controller/SettingViewController.swift
+  - MyTaiwanStock/Model/CoreData/ListStruct.swift
+  - MyTaiwanStock/Repository/TWSEStockInfoFetcher.swift
+  - MyTaiwanStockTests/HistoryOnlineTests.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotParserTests.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewController/TradeEditViewController.swift
+  - fastlane/Fastfile
+  - MyTaiwanStock/Repository/NetworkService.swift
+  - MyTaiwanStock/StockList/StockListCoordinator.swift
+  - MyTaiwanStock/View/AddStockTableViewCell.swift
+  - MyTaiwanStock/AppCoordinator.swift
+  - MyTaiwanStock/StockList/ViewModel/StockListViewModel.swift
+  - MyTaiwanStockTests/TradeCost/FeeTaxFieldsTests.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddStockCellViewModel.swift
+  - MyTaiwanStock/Util/ICloudAvailabilityChecking.swift
+  - MyTaiwanStock/SceneDelegate.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewController/TradeImportPreviewViewController.swift
+  - MyTaiwanStock/View Controller/EditFeeViewController.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeTextRecognizer.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/StockNameResolver.swift
+  - MyTaiwanStockTests/ShareImport/PendingImportStoreTests.swift
+  - MyTaiwanStockTests/StockListRepositoryTests.swift
+  - StockNo+CoreDataProperties.swift
+  - MyTaiwanStock/View/StatisticStockTableViewCell.xib
+  - MyTaiwanStockTests/Screens/TradeEntry/AddHistoryViewControllerTests.swift
+  - MyTaiwanStock/Util/SceneICloudCoordinator.swift
+  - MyTaiwanStock/View Controller/NewsListViewController.swift
+  - MyTaiwanStock/Screens/StockList/View/AddStockTableViewCell.swift
+  - README.md
+  - MyTaiwanStock/Screens/TradeImport/Services/DefaultTradeImportStore.swift
+  - MyTaiwanStock/Model/FeeType.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewModel/TradeImportViewModel.swift
+  - MyTaiwanStock/Screens/Dividend/View/DividendDetailTableViewCell.xib
+  - MyTaiwanStock/View/FloatingButtonManager.swift
+  - MyTaiwanStockTests/UIAlertController+Tapping.swift
+  - MyTaiwanStock/SharedUI/FontManager.swift
+  - MyTaiwanStock/Screens/StockDetail/Model/History.swift
+  - MyTaiwanStock/TradeCost/Services/FeeCalculator.swift
+  - MyTaiwanStockTests/StoreSchemaCompatibilityCheckerTests.swift
+  - MyTaiwanStock/Screens/Settings/ViewController/SettingViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/StockListViewModel.swift
+  - MyTaiwanStock/View Controller/View Model/AddDividendViewModel.swift
+  - MyTaiwanStock/Screens/StockDetail/Model/StockInfo.swift
+  - MyTaiwanStockTests/Screens/StockDetail/StockViewControllerTests.swift
+  - MyTaiwanStock/Screens/Dividend/ViewModel/AddDividendViewModel.swift
+  - ShareExtension/ShareViewController.swift
+  - MyTaiwanStock/Screens/Account/ViewController/AccountViewController.swift
+  - MyTaiwanStock/View/AddStockCellViewModel.swift
+  - MyTaiwanStock/Screens/News/Model/NewsAPI.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddListViewModel.swift
+  - AGENTS.md
+  - MyTaiwanStockTests/Screens/TradeImport/StockNameResolverTests.swift
+  - MyTaiwanStock/Util/ValidInputService.swift
+  - MyTaiwanStock/Info.plist
+  - MyTaiwanStock/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock.xcdatamodel/contents
+  - MyTaiwanStock/App/DependencyContainer.swift
+  - MyTaiwanStock/DependencyContainer.swift
+  - MyTaiwanStock/Model/StockInfo.swift
+  - MyTaiwanStock/Util/URL+Extension.swift
+  - MyTaiwanStock/View Controller/MemoViewController.swift
+  - MyTaiwanStock/Util/Clock.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportPreviewViewControllerTests.swift
+  - docs/architecture/source-layout.md
+  - MyTaiwanStock/App/AppCoordinator.swift
+  - MyTaiwanStock/App/CustomTabBarViewController.swift
+  - MyTaiwanStockTests/ShareImport/PendingImportCoordinatorTests.swift
+  - MyTaiwanStock/Screens/News/ViewController/webViewController.swift
+  - fastlane/Matchfile
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddStockNoViewModel.swift
+  - MyTaiwanStock/View Controller/StockViewController.swift
+  - fastlane/README.md
+  - MyTaiwanStock/Screens/TradeImport/Model/TradeImportModels.swift
+  - MyTaiwanStock/SharedUI/ViewController+extension.swift
+  - MyTaiwanStock/View Controller/View Model/StockDetailViewModel.swift
+  - MyTaiwanStock/Screens/News/ViewController/NewsListViewController.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticStockTableViewCell.swift
+  - MyTaiwanStock/SharedUI/FloatingButton.swift
+  - MyTaiwanStockTests/Screens/Account/AccountViewControllerImportTests.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListFilteringTests.swift
+  - MyTaiwanStock/View Controller/ChatViewController.swift
+  - MyTaiwanStock/View Controller/View Model/StatisticViewModel.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/AddListViewController.swift
+  - MyTaiwanStock/Util/StockMarketLookup.swift
+  - MyTaiwanStock/StockList/View/StockTableViewCell.swift
+  - ShareExtension/Info.plist
+  - MyTaiwanStock/Screens/TradeEntry/ViewModel/AddHistoryViewModel.swift
+  - MyTaiwanStock/AppDelegate.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewController/StockViewController.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeEditViewControllerTests.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeTextRecognizerTests.swift
+  - MyTaiwanStock/View/StatisticDividendTableViewCell.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListCoordinatorImportTests.swift
+  - MyTaiwanStock/Shared/Model/OneDayStockInfo.swift
+  - Gemfile
+  - MyTaiwanStock/Screens/StockDetail/View/NewHistoryTableViewCell.swift
+  - MyTaiwanStock/Model/Message.swift
+  - MyTaiwanStock/View Controller/CustomTabBarViewController.swift
+  - MyTaiwanStock/StockList/ViewController/StockListViewController.swift
+  - MyTaiwanStock/Model/StockNoList.swift
+  - MyTaiwanStock.xcodeproj/project.pbxproj
+  - MyTaiwanStock/Model/StockStatistic.swift
+  - MyTaiwanStock/View/NewHistoryTableViewCell.swift
+  - MyTaiwanStock/Util/OnlineDBService.swift
+  - MyTaiwanStock/Util/BackupDestination.swift
+  - MyTaiwanStockTests/LocalDBServiceCrashFixesTests.swift
+  - MyTaiwanStock/Screens/Chat/ViewController/ChatViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/StockCellViewModel.swift
+  - MyTaiwanStockTests/HistoryDocumentSelectorTests.swift
+  - MyTaiwanStockTests/Screens/Settings/FeeSettingsViewControllerTests.swift
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/.xccurrentversion
+  - MyTaiwanStock/Model/History.swift
+  - MyTaiwanStock/UnreadManager.swift
+  - MyTaiwanStock/View Controller/View Model/ChatViewModel.swift
+  - Localizable.xcstrings
+  - MyTaiwanStock/Screens/StockList/Model/ListStruct.swift
+  - MyTaiwanStock/View Controller/webViewController.swift
+  - MyTaiwanStock/Screens/Chat/Model/Sender.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticDividendTableViewCell.xib
+  - MyTaiwanStock/View/ViewController+extension.swift
+  - MyTaiwanStock/View Controller/View Model/AddStockNoViewModel.swift
+  - MyTaiwanStockTests/Screens/TradeEntry/AddHistoryViewModelTests.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewModel/StockDetailViewModel.swift
+  - MyTaiwanStockTests/TradeCost/OverViewCalculatorTests.swift
+  - MyTaiwanStockTests/SceneICloudCoordinatorTests.swift
+  - MyTaiwanStockTests/TestStockListViewModel.swift
+  - MyTaiwanStock/Screens/Chat/ViewModel/ChatViewModel.swift
+  - MyTaiwanStock/TradeCost/Services/OverViewCalculator.swift
+  - MyTaiwanStock/Screens/TradeEntry/ViewController/MemoViewController.swift
+  - MyTaiwanStock/Screens/Onboarding/ViewController/WalkthroughViewController.swift
+  - MyTaiwanStockTests/InvestHistoryMigrationTests.swift
+  - MyTaiwanStockTests/Screens/StockList/DuplicateStockNoTests.swift
+  - MyTaiwanStock/Screens/Chat/Model/Channel.swift
+  - .github/workflows/testflight.yml
+  - CLAUDE.md
+  - MyTaiwanStock/Model/CoreData/StockNoStruct.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticDividendTableViewCell.swift
+  - MyTaiwanStock/Screens/Statistics/Model/StockStatistic.swift
+  - MyTaiwanStock/Screens/Statistics/ViewController/StatisticViewController.swift
+  - MyTaiwanStockTests/ShareImport/ShareImageImporterTests.swift
+  - MyTaiwanStock/en.lproj/Main.strings
+  - MyTaiwanStock/Util/UserDefault+Extension.swift
+  - MyTaiwanStock/Model/NewsAPI.swift
+  - MyTaiwanStockTests/Screens/StockList/ListNameTests.swift
+  - MyTaiwanStockTests/testOverViewCalculator.swift
+  - MyTaiwanStock/Screens/StockList/View/StockTableViewCell.swift
+  - MyTaiwanStock/StockList/ViewModel/StockCellViewModel.swift
+  - MyTaiwanStockTests/Screens/TradeImport/DefaultTradeImportStoreTests.swift
+  - MyTaiwanStock/Screens/StockList/Model/FavList.swift
+  - MyTaiwanStock/Screens/Dividend/View/DividendDetailTableViewCell.swift
+  - MyTaiwanStockTests/ICloudBackupServiceTests.swift
+  - MyTaiwanStock/App/SceneDelegate.swift
+  - MyTaiwanStock/View/StatisticTableViewCell.swift
+  - MyTaiwanStock/Model/OnlineDB/HistoryOnline.swift
+  - MyTaiwanStock/View/FloatingButton.swift
+  - MyTaiwanStock/Screens/News/ViewModel/NewsListCellViewModel.swift
+  - MyTaiwanStock/Screens/Chat/Model/Message.swift
+  - MyTaiwanStock/Screens/Dividend/ViewController/AddDividendViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/AddStockNoViewController.swift
+  - MyTaiwanStock/Shared/Model/StockListEntry.swift
+  - MyTaiwanStock/View Controller/AddHistoryViewController.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeScreenshotParser.swift
+  - MyTaiwanStock/View/DividendDetailTableViewCell.swift
+  - MyTaiwanStockTests/Screens/Settings/SettingViewControllerTests.swift
+  - MyTaiwanStockTests/ValidInputServiceTest.swift
+  - MyTaiwanStockTests/Screens/StockList/AddStockNoViewModelTests.swift
+  - MyTaiwanStock/View/DividendDetailTableViewCell.xib
+  - MyTaiwanStock/Model/Channel.swift
+  - MyTaiwanStock/Util/HistoryDocumentSelector.swift
+  - MyTaiwanStock/TradeCost/Model/FeeSettings.swift
+  - Gemfile.lock
+  - MyTaiwanStock/Screens/Settings/ViewController/FeeSettingsViewController.swift
+-->
+
+---
+### Requirement: Automatic build and test on push to default branch
+The system SHALL run the same build-and-test workflow whenever commits are pushed directly to the `mvvm` branch.
+
+#### Scenario: Push to mvvm triggers workflow
+- **WHEN** a commit is pushed directly to the `mvvm` branch
+- **THEN** GitHub Actions SHALL start a `CI` workflow run for that push
+
+
+<!-- @trace
+source: setup-github-actions-ci
+updated: 2026-10-26
+code:
+  - MyTaiwanStock/Model/OnlineDB/FavList.swift
+  - MyTaiwanStock/Model/Sender.swift
+  - MyTaiwanStock/zh-Hant.lproj/Main.strings
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportViewModelTests.swift
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock.xcdatamodel/contents
+  - MyTaiwanStock/Model/Fee.swift
+  - MyTaiwanStock/Util/StockListRefresher.swift
+  - MyTaiwanStock/View Controller/AddDividendViewController.swift
+  - MyTaiwanStock/View Controller/AddStockNoViewController.swift
+  - fastlane/Appfile
+  - MyTaiwanStock/View/NewsListTableViewCell2.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportFlowTests.swift
+  - MyTaiwanStock/View Controller/View Model/AddHistoryViewModel.swift
+  - MyTaiwanStock/Screens/StockDetail/View/NewHistoryTableViewCell.xib
+  - MyTaiwanStockTests/ChartServiceTests.swift
+  - MyTaiwanStock/Screens/StockList/Model/MyStockList.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotVisionFixtures.swift
+  - MyTaiwanStock/View/StatisticDividendTableViewCell.xib
+  - MyTaiwanStock/Screens/Chat/Services/UnreadManager.swift
+  - MyTaiwanStock/View/HistoryCellModel.swift
+  - MyTaiwanStockTests/ResizableLayoutTests.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListRefresherTests.swift
+  - MyTaiwanStock/Screens/Statistics/ViewModel/StatisticViewModel.swift
+  - MyTaiwanStock/Model/MyStockList.swift
+  - MyTaiwanStock/Screens/TradeImport/Coordinator/TradeImportFlow.swift
+  - MyTaiwanStock/View Controller/StatisticViewController.swift
+  - MyTaiwanStock/ShareImport/PendingImportCoordinator.swift
+  - MyTaiwanStock/Screens/StockList/Coordinator/StockListCoordinator.swift
+  - MyTaiwanStock/View Controller/View Model/AddListViewModel.swift
+  - MyTaiwanStock/Screens/News/View/NewsListTableViewCell2.swift
+  - MyTaiwanStock/Model/OneDayStockInfo.swift
+  - MyTaiwanStock/SharedUI/FloatingButtonManager.swift
+  - scripts/generate_stock_list.py
+  - MyTaiwanStock/Base.lproj/Main.storyboard
+  - MyTaiwanStock/Util/ICloudBackupService.swift
+  - MyTaiwanStock/ShareImport/PendingBatchImageSource.swift
+  - MyTaiwanStock/View Controller/WalkthroughViewController.swift
+  - MyTaiwanStock/TradeCost/Model/FeeTaxFields.swift
+  - MyTaiwanStock/View/NewHistoryTableViewCell.xib
+  - MyTaiwanStockTests/TradeCost/FeeCalculatorTests.swift
+  - MyTaiwanStock/View Controller/DividendDetailViewController.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticStockTableViewCell.xib
+  - MyTaiwanStock/Screens/StockList/Model/StockNoStruct.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeImageSource.swift
+  - MyTaiwanStock/Util/StockListParser.swift
+  - MyTaiwanStockTests/SharedUI/FloatingButtonManagerTests.swift
+  - MyTaiwanStock/App/AppDelegate.swift
+  - MyTaiwanStock/OverViewCaculator.swift
+  - MyTaiwanStock/Util/StoreSchemaCompatibilityChecking.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticTableViewCell.swift
+  - MyTaiwanStock/Screens/News/ViewModel/NewsListViewModel.swift
+  - MyTaiwanStock/View/NewsListCellViewModel.swift
+  - MyTaiwanStockTests/BackupDestinationTests.swift
+  - MyTaiwanStock/FontManager.swift
+  - MyTaiwanStock/Shared/Model/HistoryOnline.swift
+  - MyTaiwanStock/ShareImport/SharedWithExtension/ShareImageImporter.swift
+  - MyTaiwanStock/View Controller/AddListViewController.swift
+  - MyTaiwanStock/Util/ChartService.swift
+  - MyTaiwanStockTests/StockMarketLookupTests.swift
+  - ShareExtension/ShareExtension.entitlements
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock 2.xcdatamodel/contents
+  - MyTaiwanStock/Resources/StockList.json
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotFixtures.swift
+  - MyTaiwanStockTests/Screens/StockList/TestStockListViewModel.swift
+  - MyTaiwanStock/Util/StockListRepository.swift
+  - .github/workflows/ci.yml
+  - MyTaiwanStock/Screens/TradeEntry/ViewController/AddHistoryViewController.swift
+  - MyTaiwanStock/Repository/NetworkServiceImpl.swift
+  - MyTaiwanStockTests/Screens/StockDetail/StockDetailOverviewTests.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewModel/HistoryCellModel.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/StockListViewController.swift
+  - MyTaiwanStock/View/StatisticStockTableViewCell.swift
+  - MyTaiwanStock/Util/LocalDBService.swift
+  - MyTaiwanStock/View Controller/View Model/NewsListViewModel.swift
+  - MyTaiwanStock/Screens/Dividend/ViewController/DividendDetailViewController.swift
+  - MyTaiwanStock/View Controller/AccountViewController.swift
+  - MyTaiwanStockTests/TradeCost/FeeSettingsTests.swift
+  - MyTaiwanStock/ShareImport/SharedWithExtension/PendingImportStore.swift
+  - MyTaiwanStock/View Controller/SettingViewController.swift
+  - MyTaiwanStock/Model/CoreData/ListStruct.swift
+  - MyTaiwanStock/Repository/TWSEStockInfoFetcher.swift
+  - MyTaiwanStockTests/HistoryOnlineTests.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotParserTests.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewController/TradeEditViewController.swift
+  - fastlane/Fastfile
+  - MyTaiwanStock/Repository/NetworkService.swift
+  - MyTaiwanStock/StockList/StockListCoordinator.swift
+  - MyTaiwanStock/View/AddStockTableViewCell.swift
+  - MyTaiwanStock/AppCoordinator.swift
+  - MyTaiwanStock/StockList/ViewModel/StockListViewModel.swift
+  - MyTaiwanStockTests/TradeCost/FeeTaxFieldsTests.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddStockCellViewModel.swift
+  - MyTaiwanStock/Util/ICloudAvailabilityChecking.swift
+  - MyTaiwanStock/SceneDelegate.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewController/TradeImportPreviewViewController.swift
+  - MyTaiwanStock/View Controller/EditFeeViewController.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeTextRecognizer.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/StockNameResolver.swift
+  - MyTaiwanStockTests/ShareImport/PendingImportStoreTests.swift
+  - MyTaiwanStockTests/StockListRepositoryTests.swift
+  - StockNo+CoreDataProperties.swift
+  - MyTaiwanStock/View/StatisticStockTableViewCell.xib
+  - MyTaiwanStockTests/Screens/TradeEntry/AddHistoryViewControllerTests.swift
+  - MyTaiwanStock/Util/SceneICloudCoordinator.swift
+  - MyTaiwanStock/View Controller/NewsListViewController.swift
+  - MyTaiwanStock/Screens/StockList/View/AddStockTableViewCell.swift
+  - README.md
+  - MyTaiwanStock/Screens/TradeImport/Services/DefaultTradeImportStore.swift
+  - MyTaiwanStock/Model/FeeType.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewModel/TradeImportViewModel.swift
+  - MyTaiwanStock/Screens/Dividend/View/DividendDetailTableViewCell.xib
+  - MyTaiwanStock/View/FloatingButtonManager.swift
+  - MyTaiwanStockTests/UIAlertController+Tapping.swift
+  - MyTaiwanStock/SharedUI/FontManager.swift
+  - MyTaiwanStock/Screens/StockDetail/Model/History.swift
+  - MyTaiwanStock/TradeCost/Services/FeeCalculator.swift
+  - MyTaiwanStockTests/StoreSchemaCompatibilityCheckerTests.swift
+  - MyTaiwanStock/Screens/Settings/ViewController/SettingViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/StockListViewModel.swift
+  - MyTaiwanStock/View Controller/View Model/AddDividendViewModel.swift
+  - MyTaiwanStock/Screens/StockDetail/Model/StockInfo.swift
+  - MyTaiwanStockTests/Screens/StockDetail/StockViewControllerTests.swift
+  - MyTaiwanStock/Screens/Dividend/ViewModel/AddDividendViewModel.swift
+  - ShareExtension/ShareViewController.swift
+  - MyTaiwanStock/Screens/Account/ViewController/AccountViewController.swift
+  - MyTaiwanStock/View/AddStockCellViewModel.swift
+  - MyTaiwanStock/Screens/News/Model/NewsAPI.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddListViewModel.swift
+  - AGENTS.md
+  - MyTaiwanStockTests/Screens/TradeImport/StockNameResolverTests.swift
+  - MyTaiwanStock/Util/ValidInputService.swift
+  - MyTaiwanStock/Info.plist
+  - MyTaiwanStock/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock.xcdatamodel/contents
+  - MyTaiwanStock/App/DependencyContainer.swift
+  - MyTaiwanStock/DependencyContainer.swift
+  - MyTaiwanStock/Model/StockInfo.swift
+  - MyTaiwanStock/Util/URL+Extension.swift
+  - MyTaiwanStock/View Controller/MemoViewController.swift
+  - MyTaiwanStock/Util/Clock.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportPreviewViewControllerTests.swift
+  - docs/architecture/source-layout.md
+  - MyTaiwanStock/App/AppCoordinator.swift
+  - MyTaiwanStock/App/CustomTabBarViewController.swift
+  - MyTaiwanStockTests/ShareImport/PendingImportCoordinatorTests.swift
+  - MyTaiwanStock/Screens/News/ViewController/webViewController.swift
+  - fastlane/Matchfile
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddStockNoViewModel.swift
+  - MyTaiwanStock/View Controller/StockViewController.swift
+  - fastlane/README.md
+  - MyTaiwanStock/Screens/TradeImport/Model/TradeImportModels.swift
+  - MyTaiwanStock/SharedUI/ViewController+extension.swift
+  - MyTaiwanStock/View Controller/View Model/StockDetailViewModel.swift
+  - MyTaiwanStock/Screens/News/ViewController/NewsListViewController.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticStockTableViewCell.swift
+  - MyTaiwanStock/SharedUI/FloatingButton.swift
+  - MyTaiwanStockTests/Screens/Account/AccountViewControllerImportTests.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListFilteringTests.swift
+  - MyTaiwanStock/View Controller/ChatViewController.swift
+  - MyTaiwanStock/View Controller/View Model/StatisticViewModel.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/AddListViewController.swift
+  - MyTaiwanStock/Util/StockMarketLookup.swift
+  - MyTaiwanStock/StockList/View/StockTableViewCell.swift
+  - ShareExtension/Info.plist
+  - MyTaiwanStock/Screens/TradeEntry/ViewModel/AddHistoryViewModel.swift
+  - MyTaiwanStock/AppDelegate.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewController/StockViewController.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeEditViewControllerTests.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeTextRecognizerTests.swift
+  - MyTaiwanStock/View/StatisticDividendTableViewCell.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListCoordinatorImportTests.swift
+  - MyTaiwanStock/Shared/Model/OneDayStockInfo.swift
+  - Gemfile
+  - MyTaiwanStock/Screens/StockDetail/View/NewHistoryTableViewCell.swift
+  - MyTaiwanStock/Model/Message.swift
+  - MyTaiwanStock/View Controller/CustomTabBarViewController.swift
+  - MyTaiwanStock/StockList/ViewController/StockListViewController.swift
+  - MyTaiwanStock/Model/StockNoList.swift
+  - MyTaiwanStock.xcodeproj/project.pbxproj
+  - MyTaiwanStock/Model/StockStatistic.swift
+  - MyTaiwanStock/View/NewHistoryTableViewCell.swift
+  - MyTaiwanStock/Util/OnlineDBService.swift
+  - MyTaiwanStock/Util/BackupDestination.swift
+  - MyTaiwanStockTests/LocalDBServiceCrashFixesTests.swift
+  - MyTaiwanStock/Screens/Chat/ViewController/ChatViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/StockCellViewModel.swift
+  - MyTaiwanStockTests/HistoryDocumentSelectorTests.swift
+  - MyTaiwanStockTests/Screens/Settings/FeeSettingsViewControllerTests.swift
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/.xccurrentversion
+  - MyTaiwanStock/Model/History.swift
+  - MyTaiwanStock/UnreadManager.swift
+  - MyTaiwanStock/View Controller/View Model/ChatViewModel.swift
+  - Localizable.xcstrings
+  - MyTaiwanStock/Screens/StockList/Model/ListStruct.swift
+  - MyTaiwanStock/View Controller/webViewController.swift
+  - MyTaiwanStock/Screens/Chat/Model/Sender.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticDividendTableViewCell.xib
+  - MyTaiwanStock/View/ViewController+extension.swift
+  - MyTaiwanStock/View Controller/View Model/AddStockNoViewModel.swift
+  - MyTaiwanStockTests/Screens/TradeEntry/AddHistoryViewModelTests.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewModel/StockDetailViewModel.swift
+  - MyTaiwanStockTests/TradeCost/OverViewCalculatorTests.swift
+  - MyTaiwanStockTests/SceneICloudCoordinatorTests.swift
+  - MyTaiwanStockTests/TestStockListViewModel.swift
+  - MyTaiwanStock/Screens/Chat/ViewModel/ChatViewModel.swift
+  - MyTaiwanStock/TradeCost/Services/OverViewCalculator.swift
+  - MyTaiwanStock/Screens/TradeEntry/ViewController/MemoViewController.swift
+  - MyTaiwanStock/Screens/Onboarding/ViewController/WalkthroughViewController.swift
+  - MyTaiwanStockTests/InvestHistoryMigrationTests.swift
+  - MyTaiwanStockTests/Screens/StockList/DuplicateStockNoTests.swift
+  - MyTaiwanStock/Screens/Chat/Model/Channel.swift
+  - .github/workflows/testflight.yml
+  - CLAUDE.md
+  - MyTaiwanStock/Model/CoreData/StockNoStruct.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticDividendTableViewCell.swift
+  - MyTaiwanStock/Screens/Statistics/Model/StockStatistic.swift
+  - MyTaiwanStock/Screens/Statistics/ViewController/StatisticViewController.swift
+  - MyTaiwanStockTests/ShareImport/ShareImageImporterTests.swift
+  - MyTaiwanStock/en.lproj/Main.strings
+  - MyTaiwanStock/Util/UserDefault+Extension.swift
+  - MyTaiwanStock/Model/NewsAPI.swift
+  - MyTaiwanStockTests/Screens/StockList/ListNameTests.swift
+  - MyTaiwanStockTests/testOverViewCalculator.swift
+  - MyTaiwanStock/Screens/StockList/View/StockTableViewCell.swift
+  - MyTaiwanStock/StockList/ViewModel/StockCellViewModel.swift
+  - MyTaiwanStockTests/Screens/TradeImport/DefaultTradeImportStoreTests.swift
+  - MyTaiwanStock/Screens/StockList/Model/FavList.swift
+  - MyTaiwanStock/Screens/Dividend/View/DividendDetailTableViewCell.swift
+  - MyTaiwanStockTests/ICloudBackupServiceTests.swift
+  - MyTaiwanStock/App/SceneDelegate.swift
+  - MyTaiwanStock/View/StatisticTableViewCell.swift
+  - MyTaiwanStock/Model/OnlineDB/HistoryOnline.swift
+  - MyTaiwanStock/View/FloatingButton.swift
+  - MyTaiwanStock/Screens/News/ViewModel/NewsListCellViewModel.swift
+  - MyTaiwanStock/Screens/Chat/Model/Message.swift
+  - MyTaiwanStock/Screens/Dividend/ViewController/AddDividendViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/AddStockNoViewController.swift
+  - MyTaiwanStock/Shared/Model/StockListEntry.swift
+  - MyTaiwanStock/View Controller/AddHistoryViewController.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeScreenshotParser.swift
+  - MyTaiwanStock/View/DividendDetailTableViewCell.swift
+  - MyTaiwanStockTests/Screens/Settings/SettingViewControllerTests.swift
+  - MyTaiwanStockTests/ValidInputServiceTest.swift
+  - MyTaiwanStockTests/Screens/StockList/AddStockNoViewModelTests.swift
+  - MyTaiwanStock/View/DividendDetailTableViewCell.xib
+  - MyTaiwanStock/Model/Channel.swift
+  - MyTaiwanStock/Util/HistoryDocumentSelector.swift
+  - MyTaiwanStock/TradeCost/Model/FeeSettings.swift
+  - Gemfile.lock
+  - MyTaiwanStock/Screens/Settings/ViewController/FeeSettingsViewController.swift
+-->
+
+---
+### Requirement: Build without code signing
+The system SHALL build all app and extension targets for the iOS Simulator destination with code signing disabled, so the workflow does not require any Apple Developer signing credentials to succeed.
+
+#### Scenario: Build succeeds without imported certificates
+- **WHEN** the `CI` workflow builds `MyTaiwanStock`, `StockWidgetExtension`, and `LiveActivityExtension` on a runner with no code signing certificate or provisioning profile installed
+- **THEN** each build step SHALL complete successfully because code signing is disabled for the build
+
+
+<!-- @trace
+source: setup-github-actions-ci
+updated: 2026-10-26
+code:
+  - MyTaiwanStock/Model/OnlineDB/FavList.swift
+  - MyTaiwanStock/Model/Sender.swift
+  - MyTaiwanStock/zh-Hant.lproj/Main.strings
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportViewModelTests.swift
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock.xcdatamodel/contents
+  - MyTaiwanStock/Model/Fee.swift
+  - MyTaiwanStock/Util/StockListRefresher.swift
+  - MyTaiwanStock/View Controller/AddDividendViewController.swift
+  - MyTaiwanStock/View Controller/AddStockNoViewController.swift
+  - fastlane/Appfile
+  - MyTaiwanStock/View/NewsListTableViewCell2.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportFlowTests.swift
+  - MyTaiwanStock/View Controller/View Model/AddHistoryViewModel.swift
+  - MyTaiwanStock/Screens/StockDetail/View/NewHistoryTableViewCell.xib
+  - MyTaiwanStockTests/ChartServiceTests.swift
+  - MyTaiwanStock/Screens/StockList/Model/MyStockList.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotVisionFixtures.swift
+  - MyTaiwanStock/View/StatisticDividendTableViewCell.xib
+  - MyTaiwanStock/Screens/Chat/Services/UnreadManager.swift
+  - MyTaiwanStock/View/HistoryCellModel.swift
+  - MyTaiwanStockTests/ResizableLayoutTests.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListRefresherTests.swift
+  - MyTaiwanStock/Screens/Statistics/ViewModel/StatisticViewModel.swift
+  - MyTaiwanStock/Model/MyStockList.swift
+  - MyTaiwanStock/Screens/TradeImport/Coordinator/TradeImportFlow.swift
+  - MyTaiwanStock/View Controller/StatisticViewController.swift
+  - MyTaiwanStock/ShareImport/PendingImportCoordinator.swift
+  - MyTaiwanStock/Screens/StockList/Coordinator/StockListCoordinator.swift
+  - MyTaiwanStock/View Controller/View Model/AddListViewModel.swift
+  - MyTaiwanStock/Screens/News/View/NewsListTableViewCell2.swift
+  - MyTaiwanStock/Model/OneDayStockInfo.swift
+  - MyTaiwanStock/SharedUI/FloatingButtonManager.swift
+  - scripts/generate_stock_list.py
+  - MyTaiwanStock/Base.lproj/Main.storyboard
+  - MyTaiwanStock/Util/ICloudBackupService.swift
+  - MyTaiwanStock/ShareImport/PendingBatchImageSource.swift
+  - MyTaiwanStock/View Controller/WalkthroughViewController.swift
+  - MyTaiwanStock/TradeCost/Model/FeeTaxFields.swift
+  - MyTaiwanStock/View/NewHistoryTableViewCell.xib
+  - MyTaiwanStockTests/TradeCost/FeeCalculatorTests.swift
+  - MyTaiwanStock/View Controller/DividendDetailViewController.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticStockTableViewCell.xib
+  - MyTaiwanStock/Screens/StockList/Model/StockNoStruct.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeImageSource.swift
+  - MyTaiwanStock/Util/StockListParser.swift
+  - MyTaiwanStockTests/SharedUI/FloatingButtonManagerTests.swift
+  - MyTaiwanStock/App/AppDelegate.swift
+  - MyTaiwanStock/OverViewCaculator.swift
+  - MyTaiwanStock/Util/StoreSchemaCompatibilityChecking.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticTableViewCell.swift
+  - MyTaiwanStock/Screens/News/ViewModel/NewsListViewModel.swift
+  - MyTaiwanStock/View/NewsListCellViewModel.swift
+  - MyTaiwanStockTests/BackupDestinationTests.swift
+  - MyTaiwanStock/FontManager.swift
+  - MyTaiwanStock/Shared/Model/HistoryOnline.swift
+  - MyTaiwanStock/ShareImport/SharedWithExtension/ShareImageImporter.swift
+  - MyTaiwanStock/View Controller/AddListViewController.swift
+  - MyTaiwanStock/Util/ChartService.swift
+  - MyTaiwanStockTests/StockMarketLookupTests.swift
+  - ShareExtension/ShareExtension.entitlements
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock 2.xcdatamodel/contents
+  - MyTaiwanStock/Resources/StockList.json
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotFixtures.swift
+  - MyTaiwanStockTests/Screens/StockList/TestStockListViewModel.swift
+  - MyTaiwanStock/Util/StockListRepository.swift
+  - .github/workflows/ci.yml
+  - MyTaiwanStock/Screens/TradeEntry/ViewController/AddHistoryViewController.swift
+  - MyTaiwanStock/Repository/NetworkServiceImpl.swift
+  - MyTaiwanStockTests/Screens/StockDetail/StockDetailOverviewTests.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewModel/HistoryCellModel.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/StockListViewController.swift
+  - MyTaiwanStock/View/StatisticStockTableViewCell.swift
+  - MyTaiwanStock/Util/LocalDBService.swift
+  - MyTaiwanStock/View Controller/View Model/NewsListViewModel.swift
+  - MyTaiwanStock/Screens/Dividend/ViewController/DividendDetailViewController.swift
+  - MyTaiwanStock/View Controller/AccountViewController.swift
+  - MyTaiwanStockTests/TradeCost/FeeSettingsTests.swift
+  - MyTaiwanStock/ShareImport/SharedWithExtension/PendingImportStore.swift
+  - MyTaiwanStock/View Controller/SettingViewController.swift
+  - MyTaiwanStock/Model/CoreData/ListStruct.swift
+  - MyTaiwanStock/Repository/TWSEStockInfoFetcher.swift
+  - MyTaiwanStockTests/HistoryOnlineTests.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotParserTests.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewController/TradeEditViewController.swift
+  - fastlane/Fastfile
+  - MyTaiwanStock/Repository/NetworkService.swift
+  - MyTaiwanStock/StockList/StockListCoordinator.swift
+  - MyTaiwanStock/View/AddStockTableViewCell.swift
+  - MyTaiwanStock/AppCoordinator.swift
+  - MyTaiwanStock/StockList/ViewModel/StockListViewModel.swift
+  - MyTaiwanStockTests/TradeCost/FeeTaxFieldsTests.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddStockCellViewModel.swift
+  - MyTaiwanStock/Util/ICloudAvailabilityChecking.swift
+  - MyTaiwanStock/SceneDelegate.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewController/TradeImportPreviewViewController.swift
+  - MyTaiwanStock/View Controller/EditFeeViewController.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeTextRecognizer.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/StockNameResolver.swift
+  - MyTaiwanStockTests/ShareImport/PendingImportStoreTests.swift
+  - MyTaiwanStockTests/StockListRepositoryTests.swift
+  - StockNo+CoreDataProperties.swift
+  - MyTaiwanStock/View/StatisticStockTableViewCell.xib
+  - MyTaiwanStockTests/Screens/TradeEntry/AddHistoryViewControllerTests.swift
+  - MyTaiwanStock/Util/SceneICloudCoordinator.swift
+  - MyTaiwanStock/View Controller/NewsListViewController.swift
+  - MyTaiwanStock/Screens/StockList/View/AddStockTableViewCell.swift
+  - README.md
+  - MyTaiwanStock/Screens/TradeImport/Services/DefaultTradeImportStore.swift
+  - MyTaiwanStock/Model/FeeType.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewModel/TradeImportViewModel.swift
+  - MyTaiwanStock/Screens/Dividend/View/DividendDetailTableViewCell.xib
+  - MyTaiwanStock/View/FloatingButtonManager.swift
+  - MyTaiwanStockTests/UIAlertController+Tapping.swift
+  - MyTaiwanStock/SharedUI/FontManager.swift
+  - MyTaiwanStock/Screens/StockDetail/Model/History.swift
+  - MyTaiwanStock/TradeCost/Services/FeeCalculator.swift
+  - MyTaiwanStockTests/StoreSchemaCompatibilityCheckerTests.swift
+  - MyTaiwanStock/Screens/Settings/ViewController/SettingViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/StockListViewModel.swift
+  - MyTaiwanStock/View Controller/View Model/AddDividendViewModel.swift
+  - MyTaiwanStock/Screens/StockDetail/Model/StockInfo.swift
+  - MyTaiwanStockTests/Screens/StockDetail/StockViewControllerTests.swift
+  - MyTaiwanStock/Screens/Dividend/ViewModel/AddDividendViewModel.swift
+  - ShareExtension/ShareViewController.swift
+  - MyTaiwanStock/Screens/Account/ViewController/AccountViewController.swift
+  - MyTaiwanStock/View/AddStockCellViewModel.swift
+  - MyTaiwanStock/Screens/News/Model/NewsAPI.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddListViewModel.swift
+  - AGENTS.md
+  - MyTaiwanStockTests/Screens/TradeImport/StockNameResolverTests.swift
+  - MyTaiwanStock/Util/ValidInputService.swift
+  - MyTaiwanStock/Info.plist
+  - MyTaiwanStock/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock.xcdatamodel/contents
+  - MyTaiwanStock/App/DependencyContainer.swift
+  - MyTaiwanStock/DependencyContainer.swift
+  - MyTaiwanStock/Model/StockInfo.swift
+  - MyTaiwanStock/Util/URL+Extension.swift
+  - MyTaiwanStock/View Controller/MemoViewController.swift
+  - MyTaiwanStock/Util/Clock.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportPreviewViewControllerTests.swift
+  - docs/architecture/source-layout.md
+  - MyTaiwanStock/App/AppCoordinator.swift
+  - MyTaiwanStock/App/CustomTabBarViewController.swift
+  - MyTaiwanStockTests/ShareImport/PendingImportCoordinatorTests.swift
+  - MyTaiwanStock/Screens/News/ViewController/webViewController.swift
+  - fastlane/Matchfile
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddStockNoViewModel.swift
+  - MyTaiwanStock/View Controller/StockViewController.swift
+  - fastlane/README.md
+  - MyTaiwanStock/Screens/TradeImport/Model/TradeImportModels.swift
+  - MyTaiwanStock/SharedUI/ViewController+extension.swift
+  - MyTaiwanStock/View Controller/View Model/StockDetailViewModel.swift
+  - MyTaiwanStock/Screens/News/ViewController/NewsListViewController.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticStockTableViewCell.swift
+  - MyTaiwanStock/SharedUI/FloatingButton.swift
+  - MyTaiwanStockTests/Screens/Account/AccountViewControllerImportTests.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListFilteringTests.swift
+  - MyTaiwanStock/View Controller/ChatViewController.swift
+  - MyTaiwanStock/View Controller/View Model/StatisticViewModel.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/AddListViewController.swift
+  - MyTaiwanStock/Util/StockMarketLookup.swift
+  - MyTaiwanStock/StockList/View/StockTableViewCell.swift
+  - ShareExtension/Info.plist
+  - MyTaiwanStock/Screens/TradeEntry/ViewModel/AddHistoryViewModel.swift
+  - MyTaiwanStock/AppDelegate.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewController/StockViewController.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeEditViewControllerTests.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeTextRecognizerTests.swift
+  - MyTaiwanStock/View/StatisticDividendTableViewCell.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListCoordinatorImportTests.swift
+  - MyTaiwanStock/Shared/Model/OneDayStockInfo.swift
+  - Gemfile
+  - MyTaiwanStock/Screens/StockDetail/View/NewHistoryTableViewCell.swift
+  - MyTaiwanStock/Model/Message.swift
+  - MyTaiwanStock/View Controller/CustomTabBarViewController.swift
+  - MyTaiwanStock/StockList/ViewController/StockListViewController.swift
+  - MyTaiwanStock/Model/StockNoList.swift
+  - MyTaiwanStock.xcodeproj/project.pbxproj
+  - MyTaiwanStock/Model/StockStatistic.swift
+  - MyTaiwanStock/View/NewHistoryTableViewCell.swift
+  - MyTaiwanStock/Util/OnlineDBService.swift
+  - MyTaiwanStock/Util/BackupDestination.swift
+  - MyTaiwanStockTests/LocalDBServiceCrashFixesTests.swift
+  - MyTaiwanStock/Screens/Chat/ViewController/ChatViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/StockCellViewModel.swift
+  - MyTaiwanStockTests/HistoryDocumentSelectorTests.swift
+  - MyTaiwanStockTests/Screens/Settings/FeeSettingsViewControllerTests.swift
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/.xccurrentversion
+  - MyTaiwanStock/Model/History.swift
+  - MyTaiwanStock/UnreadManager.swift
+  - MyTaiwanStock/View Controller/View Model/ChatViewModel.swift
+  - Localizable.xcstrings
+  - MyTaiwanStock/Screens/StockList/Model/ListStruct.swift
+  - MyTaiwanStock/View Controller/webViewController.swift
+  - MyTaiwanStock/Screens/Chat/Model/Sender.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticDividendTableViewCell.xib
+  - MyTaiwanStock/View/ViewController+extension.swift
+  - MyTaiwanStock/View Controller/View Model/AddStockNoViewModel.swift
+  - MyTaiwanStockTests/Screens/TradeEntry/AddHistoryViewModelTests.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewModel/StockDetailViewModel.swift
+  - MyTaiwanStockTests/TradeCost/OverViewCalculatorTests.swift
+  - MyTaiwanStockTests/SceneICloudCoordinatorTests.swift
+  - MyTaiwanStockTests/TestStockListViewModel.swift
+  - MyTaiwanStock/Screens/Chat/ViewModel/ChatViewModel.swift
+  - MyTaiwanStock/TradeCost/Services/OverViewCalculator.swift
+  - MyTaiwanStock/Screens/TradeEntry/ViewController/MemoViewController.swift
+  - MyTaiwanStock/Screens/Onboarding/ViewController/WalkthroughViewController.swift
+  - MyTaiwanStockTests/InvestHistoryMigrationTests.swift
+  - MyTaiwanStockTests/Screens/StockList/DuplicateStockNoTests.swift
+  - MyTaiwanStock/Screens/Chat/Model/Channel.swift
+  - .github/workflows/testflight.yml
+  - CLAUDE.md
+  - MyTaiwanStock/Model/CoreData/StockNoStruct.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticDividendTableViewCell.swift
+  - MyTaiwanStock/Screens/Statistics/Model/StockStatistic.swift
+  - MyTaiwanStock/Screens/Statistics/ViewController/StatisticViewController.swift
+  - MyTaiwanStockTests/ShareImport/ShareImageImporterTests.swift
+  - MyTaiwanStock/en.lproj/Main.strings
+  - MyTaiwanStock/Util/UserDefault+Extension.swift
+  - MyTaiwanStock/Model/NewsAPI.swift
+  - MyTaiwanStockTests/Screens/StockList/ListNameTests.swift
+  - MyTaiwanStockTests/testOverViewCalculator.swift
+  - MyTaiwanStock/Screens/StockList/View/StockTableViewCell.swift
+  - MyTaiwanStock/StockList/ViewModel/StockCellViewModel.swift
+  - MyTaiwanStockTests/Screens/TradeImport/DefaultTradeImportStoreTests.swift
+  - MyTaiwanStock/Screens/StockList/Model/FavList.swift
+  - MyTaiwanStock/Screens/Dividend/View/DividendDetailTableViewCell.swift
+  - MyTaiwanStockTests/ICloudBackupServiceTests.swift
+  - MyTaiwanStock/App/SceneDelegate.swift
+  - MyTaiwanStock/View/StatisticTableViewCell.swift
+  - MyTaiwanStock/Model/OnlineDB/HistoryOnline.swift
+  - MyTaiwanStock/View/FloatingButton.swift
+  - MyTaiwanStock/Screens/News/ViewModel/NewsListCellViewModel.swift
+  - MyTaiwanStock/Screens/Chat/Model/Message.swift
+  - MyTaiwanStock/Screens/Dividend/ViewController/AddDividendViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/AddStockNoViewController.swift
+  - MyTaiwanStock/Shared/Model/StockListEntry.swift
+  - MyTaiwanStock/View Controller/AddHistoryViewController.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeScreenshotParser.swift
+  - MyTaiwanStock/View/DividendDetailTableViewCell.swift
+  - MyTaiwanStockTests/Screens/Settings/SettingViewControllerTests.swift
+  - MyTaiwanStockTests/ValidInputServiceTest.swift
+  - MyTaiwanStockTests/Screens/StockList/AddStockNoViewModelTests.swift
+  - MyTaiwanStock/View/DividendDetailTableViewCell.xib
+  - MyTaiwanStock/Model/Channel.swift
+  - MyTaiwanStock/Util/HistoryDocumentSelector.swift
+  - MyTaiwanStock/TradeCost/Model/FeeSettings.swift
+  - Gemfile.lock
+  - MyTaiwanStock/Screens/Settings/ViewController/FeeSettingsViewController.swift
+-->
+
+---
+### Requirement: Unit test execution and reporting
+The system SHALL execute the `MyTaiwanStockTests` target via `xcodebuild test` against an iOS Simulator destination as part of the workflow.
+
+#### Scenario: All unit tests pass
+- **WHEN** every test case in `MyTaiwanStockTests` passes
+- **THEN** the `CI` workflow run SHALL be marked as successful (green check) on the associated commit and pull request
+
+#### Scenario: A unit test fails
+- **WHEN** at least one test case in `MyTaiwanStockTests` fails or crashes
+- **THEN** the `CI` workflow run SHALL be marked as failed, and the failing test case name SHALL appear in the workflow run log
+
+
+<!-- @trace
+source: setup-github-actions-ci
+updated: 2026-10-26
+code:
+  - MyTaiwanStock/Model/OnlineDB/FavList.swift
+  - MyTaiwanStock/Model/Sender.swift
+  - MyTaiwanStock/zh-Hant.lproj/Main.strings
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportViewModelTests.swift
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock.xcdatamodel/contents
+  - MyTaiwanStock/Model/Fee.swift
+  - MyTaiwanStock/Util/StockListRefresher.swift
+  - MyTaiwanStock/View Controller/AddDividendViewController.swift
+  - MyTaiwanStock/View Controller/AddStockNoViewController.swift
+  - fastlane/Appfile
+  - MyTaiwanStock/View/NewsListTableViewCell2.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportFlowTests.swift
+  - MyTaiwanStock/View Controller/View Model/AddHistoryViewModel.swift
+  - MyTaiwanStock/Screens/StockDetail/View/NewHistoryTableViewCell.xib
+  - MyTaiwanStockTests/ChartServiceTests.swift
+  - MyTaiwanStock/Screens/StockList/Model/MyStockList.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotVisionFixtures.swift
+  - MyTaiwanStock/View/StatisticDividendTableViewCell.xib
+  - MyTaiwanStock/Screens/Chat/Services/UnreadManager.swift
+  - MyTaiwanStock/View/HistoryCellModel.swift
+  - MyTaiwanStockTests/ResizableLayoutTests.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListRefresherTests.swift
+  - MyTaiwanStock/Screens/Statistics/ViewModel/StatisticViewModel.swift
+  - MyTaiwanStock/Model/MyStockList.swift
+  - MyTaiwanStock/Screens/TradeImport/Coordinator/TradeImportFlow.swift
+  - MyTaiwanStock/View Controller/StatisticViewController.swift
+  - MyTaiwanStock/ShareImport/PendingImportCoordinator.swift
+  - MyTaiwanStock/Screens/StockList/Coordinator/StockListCoordinator.swift
+  - MyTaiwanStock/View Controller/View Model/AddListViewModel.swift
+  - MyTaiwanStock/Screens/News/View/NewsListTableViewCell2.swift
+  - MyTaiwanStock/Model/OneDayStockInfo.swift
+  - MyTaiwanStock/SharedUI/FloatingButtonManager.swift
+  - scripts/generate_stock_list.py
+  - MyTaiwanStock/Base.lproj/Main.storyboard
+  - MyTaiwanStock/Util/ICloudBackupService.swift
+  - MyTaiwanStock/ShareImport/PendingBatchImageSource.swift
+  - MyTaiwanStock/View Controller/WalkthroughViewController.swift
+  - MyTaiwanStock/TradeCost/Model/FeeTaxFields.swift
+  - MyTaiwanStock/View/NewHistoryTableViewCell.xib
+  - MyTaiwanStockTests/TradeCost/FeeCalculatorTests.swift
+  - MyTaiwanStock/View Controller/DividendDetailViewController.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticStockTableViewCell.xib
+  - MyTaiwanStock/Screens/StockList/Model/StockNoStruct.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeImageSource.swift
+  - MyTaiwanStock/Util/StockListParser.swift
+  - MyTaiwanStockTests/SharedUI/FloatingButtonManagerTests.swift
+  - MyTaiwanStock/App/AppDelegate.swift
+  - MyTaiwanStock/OverViewCaculator.swift
+  - MyTaiwanStock/Util/StoreSchemaCompatibilityChecking.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticTableViewCell.swift
+  - MyTaiwanStock/Screens/News/ViewModel/NewsListViewModel.swift
+  - MyTaiwanStock/View/NewsListCellViewModel.swift
+  - MyTaiwanStockTests/BackupDestinationTests.swift
+  - MyTaiwanStock/FontManager.swift
+  - MyTaiwanStock/Shared/Model/HistoryOnline.swift
+  - MyTaiwanStock/ShareImport/SharedWithExtension/ShareImageImporter.swift
+  - MyTaiwanStock/View Controller/AddListViewController.swift
+  - MyTaiwanStock/Util/ChartService.swift
+  - MyTaiwanStockTests/StockMarketLookupTests.swift
+  - ShareExtension/ShareExtension.entitlements
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock 2.xcdatamodel/contents
+  - MyTaiwanStock/Resources/StockList.json
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotFixtures.swift
+  - MyTaiwanStockTests/Screens/StockList/TestStockListViewModel.swift
+  - MyTaiwanStock/Util/StockListRepository.swift
+  - .github/workflows/ci.yml
+  - MyTaiwanStock/Screens/TradeEntry/ViewController/AddHistoryViewController.swift
+  - MyTaiwanStock/Repository/NetworkServiceImpl.swift
+  - MyTaiwanStockTests/Screens/StockDetail/StockDetailOverviewTests.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewModel/HistoryCellModel.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/StockListViewController.swift
+  - MyTaiwanStock/View/StatisticStockTableViewCell.swift
+  - MyTaiwanStock/Util/LocalDBService.swift
+  - MyTaiwanStock/View Controller/View Model/NewsListViewModel.swift
+  - MyTaiwanStock/Screens/Dividend/ViewController/DividendDetailViewController.swift
+  - MyTaiwanStock/View Controller/AccountViewController.swift
+  - MyTaiwanStockTests/TradeCost/FeeSettingsTests.swift
+  - MyTaiwanStock/ShareImport/SharedWithExtension/PendingImportStore.swift
+  - MyTaiwanStock/View Controller/SettingViewController.swift
+  - MyTaiwanStock/Model/CoreData/ListStruct.swift
+  - MyTaiwanStock/Repository/TWSEStockInfoFetcher.swift
+  - MyTaiwanStockTests/HistoryOnlineTests.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotParserTests.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewController/TradeEditViewController.swift
+  - fastlane/Fastfile
+  - MyTaiwanStock/Repository/NetworkService.swift
+  - MyTaiwanStock/StockList/StockListCoordinator.swift
+  - MyTaiwanStock/View/AddStockTableViewCell.swift
+  - MyTaiwanStock/AppCoordinator.swift
+  - MyTaiwanStock/StockList/ViewModel/StockListViewModel.swift
+  - MyTaiwanStockTests/TradeCost/FeeTaxFieldsTests.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddStockCellViewModel.swift
+  - MyTaiwanStock/Util/ICloudAvailabilityChecking.swift
+  - MyTaiwanStock/SceneDelegate.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewController/TradeImportPreviewViewController.swift
+  - MyTaiwanStock/View Controller/EditFeeViewController.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeTextRecognizer.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/StockNameResolver.swift
+  - MyTaiwanStockTests/ShareImport/PendingImportStoreTests.swift
+  - MyTaiwanStockTests/StockListRepositoryTests.swift
+  - StockNo+CoreDataProperties.swift
+  - MyTaiwanStock/View/StatisticStockTableViewCell.xib
+  - MyTaiwanStockTests/Screens/TradeEntry/AddHistoryViewControllerTests.swift
+  - MyTaiwanStock/Util/SceneICloudCoordinator.swift
+  - MyTaiwanStock/View Controller/NewsListViewController.swift
+  - MyTaiwanStock/Screens/StockList/View/AddStockTableViewCell.swift
+  - README.md
+  - MyTaiwanStock/Screens/TradeImport/Services/DefaultTradeImportStore.swift
+  - MyTaiwanStock/Model/FeeType.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewModel/TradeImportViewModel.swift
+  - MyTaiwanStock/Screens/Dividend/View/DividendDetailTableViewCell.xib
+  - MyTaiwanStock/View/FloatingButtonManager.swift
+  - MyTaiwanStockTests/UIAlertController+Tapping.swift
+  - MyTaiwanStock/SharedUI/FontManager.swift
+  - MyTaiwanStock/Screens/StockDetail/Model/History.swift
+  - MyTaiwanStock/TradeCost/Services/FeeCalculator.swift
+  - MyTaiwanStockTests/StoreSchemaCompatibilityCheckerTests.swift
+  - MyTaiwanStock/Screens/Settings/ViewController/SettingViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/StockListViewModel.swift
+  - MyTaiwanStock/View Controller/View Model/AddDividendViewModel.swift
+  - MyTaiwanStock/Screens/StockDetail/Model/StockInfo.swift
+  - MyTaiwanStockTests/Screens/StockDetail/StockViewControllerTests.swift
+  - MyTaiwanStock/Screens/Dividend/ViewModel/AddDividendViewModel.swift
+  - ShareExtension/ShareViewController.swift
+  - MyTaiwanStock/Screens/Account/ViewController/AccountViewController.swift
+  - MyTaiwanStock/View/AddStockCellViewModel.swift
+  - MyTaiwanStock/Screens/News/Model/NewsAPI.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddListViewModel.swift
+  - AGENTS.md
+  - MyTaiwanStockTests/Screens/TradeImport/StockNameResolverTests.swift
+  - MyTaiwanStock/Util/ValidInputService.swift
+  - MyTaiwanStock/Info.plist
+  - MyTaiwanStock/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock.xcdatamodel/contents
+  - MyTaiwanStock/App/DependencyContainer.swift
+  - MyTaiwanStock/DependencyContainer.swift
+  - MyTaiwanStock/Model/StockInfo.swift
+  - MyTaiwanStock/Util/URL+Extension.swift
+  - MyTaiwanStock/View Controller/MemoViewController.swift
+  - MyTaiwanStock/Util/Clock.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportPreviewViewControllerTests.swift
+  - docs/architecture/source-layout.md
+  - MyTaiwanStock/App/AppCoordinator.swift
+  - MyTaiwanStock/App/CustomTabBarViewController.swift
+  - MyTaiwanStockTests/ShareImport/PendingImportCoordinatorTests.swift
+  - MyTaiwanStock/Screens/News/ViewController/webViewController.swift
+  - fastlane/Matchfile
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddStockNoViewModel.swift
+  - MyTaiwanStock/View Controller/StockViewController.swift
+  - fastlane/README.md
+  - MyTaiwanStock/Screens/TradeImport/Model/TradeImportModels.swift
+  - MyTaiwanStock/SharedUI/ViewController+extension.swift
+  - MyTaiwanStock/View Controller/View Model/StockDetailViewModel.swift
+  - MyTaiwanStock/Screens/News/ViewController/NewsListViewController.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticStockTableViewCell.swift
+  - MyTaiwanStock/SharedUI/FloatingButton.swift
+  - MyTaiwanStockTests/Screens/Account/AccountViewControllerImportTests.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListFilteringTests.swift
+  - MyTaiwanStock/View Controller/ChatViewController.swift
+  - MyTaiwanStock/View Controller/View Model/StatisticViewModel.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/AddListViewController.swift
+  - MyTaiwanStock/Util/StockMarketLookup.swift
+  - MyTaiwanStock/StockList/View/StockTableViewCell.swift
+  - ShareExtension/Info.plist
+  - MyTaiwanStock/Screens/TradeEntry/ViewModel/AddHistoryViewModel.swift
+  - MyTaiwanStock/AppDelegate.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewController/StockViewController.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeEditViewControllerTests.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeTextRecognizerTests.swift
+  - MyTaiwanStock/View/StatisticDividendTableViewCell.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListCoordinatorImportTests.swift
+  - MyTaiwanStock/Shared/Model/OneDayStockInfo.swift
+  - Gemfile
+  - MyTaiwanStock/Screens/StockDetail/View/NewHistoryTableViewCell.swift
+  - MyTaiwanStock/Model/Message.swift
+  - MyTaiwanStock/View Controller/CustomTabBarViewController.swift
+  - MyTaiwanStock/StockList/ViewController/StockListViewController.swift
+  - MyTaiwanStock/Model/StockNoList.swift
+  - MyTaiwanStock.xcodeproj/project.pbxproj
+  - MyTaiwanStock/Model/StockStatistic.swift
+  - MyTaiwanStock/View/NewHistoryTableViewCell.swift
+  - MyTaiwanStock/Util/OnlineDBService.swift
+  - MyTaiwanStock/Util/BackupDestination.swift
+  - MyTaiwanStockTests/LocalDBServiceCrashFixesTests.swift
+  - MyTaiwanStock/Screens/Chat/ViewController/ChatViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/StockCellViewModel.swift
+  - MyTaiwanStockTests/HistoryDocumentSelectorTests.swift
+  - MyTaiwanStockTests/Screens/Settings/FeeSettingsViewControllerTests.swift
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/.xccurrentversion
+  - MyTaiwanStock/Model/History.swift
+  - MyTaiwanStock/UnreadManager.swift
+  - MyTaiwanStock/View Controller/View Model/ChatViewModel.swift
+  - Localizable.xcstrings
+  - MyTaiwanStock/Screens/StockList/Model/ListStruct.swift
+  - MyTaiwanStock/View Controller/webViewController.swift
+  - MyTaiwanStock/Screens/Chat/Model/Sender.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticDividendTableViewCell.xib
+  - MyTaiwanStock/View/ViewController+extension.swift
+  - MyTaiwanStock/View Controller/View Model/AddStockNoViewModel.swift
+  - MyTaiwanStockTests/Screens/TradeEntry/AddHistoryViewModelTests.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewModel/StockDetailViewModel.swift
+  - MyTaiwanStockTests/TradeCost/OverViewCalculatorTests.swift
+  - MyTaiwanStockTests/SceneICloudCoordinatorTests.swift
+  - MyTaiwanStockTests/TestStockListViewModel.swift
+  - MyTaiwanStock/Screens/Chat/ViewModel/ChatViewModel.swift
+  - MyTaiwanStock/TradeCost/Services/OverViewCalculator.swift
+  - MyTaiwanStock/Screens/TradeEntry/ViewController/MemoViewController.swift
+  - MyTaiwanStock/Screens/Onboarding/ViewController/WalkthroughViewController.swift
+  - MyTaiwanStockTests/InvestHistoryMigrationTests.swift
+  - MyTaiwanStockTests/Screens/StockList/DuplicateStockNoTests.swift
+  - MyTaiwanStock/Screens/Chat/Model/Channel.swift
+  - .github/workflows/testflight.yml
+  - CLAUDE.md
+  - MyTaiwanStock/Model/CoreData/StockNoStruct.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticDividendTableViewCell.swift
+  - MyTaiwanStock/Screens/Statistics/Model/StockStatistic.swift
+  - MyTaiwanStock/Screens/Statistics/ViewController/StatisticViewController.swift
+  - MyTaiwanStockTests/ShareImport/ShareImageImporterTests.swift
+  - MyTaiwanStock/en.lproj/Main.strings
+  - MyTaiwanStock/Util/UserDefault+Extension.swift
+  - MyTaiwanStock/Model/NewsAPI.swift
+  - MyTaiwanStockTests/Screens/StockList/ListNameTests.swift
+  - MyTaiwanStockTests/testOverViewCalculator.swift
+  - MyTaiwanStock/Screens/StockList/View/StockTableViewCell.swift
+  - MyTaiwanStock/StockList/ViewModel/StockCellViewModel.swift
+  - MyTaiwanStockTests/Screens/TradeImport/DefaultTradeImportStoreTests.swift
+  - MyTaiwanStock/Screens/StockList/Model/FavList.swift
+  - MyTaiwanStock/Screens/Dividend/View/DividendDetailTableViewCell.swift
+  - MyTaiwanStockTests/ICloudBackupServiceTests.swift
+  - MyTaiwanStock/App/SceneDelegate.swift
+  - MyTaiwanStock/View/StatisticTableViewCell.swift
+  - MyTaiwanStock/Model/OnlineDB/HistoryOnline.swift
+  - MyTaiwanStock/View/FloatingButton.swift
+  - MyTaiwanStock/Screens/News/ViewModel/NewsListCellViewModel.swift
+  - MyTaiwanStock/Screens/Chat/Model/Message.swift
+  - MyTaiwanStock/Screens/Dividend/ViewController/AddDividendViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/AddStockNoViewController.swift
+  - MyTaiwanStock/Shared/Model/StockListEntry.swift
+  - MyTaiwanStock/View Controller/AddHistoryViewController.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeScreenshotParser.swift
+  - MyTaiwanStock/View/DividendDetailTableViewCell.swift
+  - MyTaiwanStockTests/Screens/Settings/SettingViewControllerTests.swift
+  - MyTaiwanStockTests/ValidInputServiceTest.swift
+  - MyTaiwanStockTests/Screens/StockList/AddStockNoViewModelTests.swift
+  - MyTaiwanStock/View/DividendDetailTableViewCell.xib
+  - MyTaiwanStock/Model/Channel.swift
+  - MyTaiwanStock/Util/HistoryDocumentSelector.swift
+  - MyTaiwanStock/TradeCost/Model/FeeSettings.swift
+  - Gemfile.lock
+  - MyTaiwanStock/Screens/Settings/ViewController/FeeSettingsViewController.swift
+-->
+
+---
+### Requirement: Build failure is surfaced, not silenced
+The system SHALL mark the workflow run as failed if Swift Package Manager dependency resolution fails or if any of the three non-test targets fail to build, without proceeding to later steps that depend on a successful build.
+
+#### Scenario: Dependency resolution fails
+- **WHEN** `xcodebuild -resolvePackageDependencies` fails (e.g., a package source is unreachable)
+- **THEN** the workflow SHALL stop at that step, mark the run as failed, and SHALL NOT attempt subsequent build or test steps
+
+#### Scenario: A target fails to compile
+- **WHEN** a build step for `MyTaiwanStock`, `StockWidgetExtension`, or `LiveActivityExtension` fails due to a compilation error
+- **THEN** the workflow run SHALL be marked as failed and the `xcodebuild` error output SHALL be present in the run log
+
+<!-- @trace
+source: setup-github-actions-ci
+updated: 2026-10-26
+code:
+  - MyTaiwanStock/Model/OnlineDB/FavList.swift
+  - MyTaiwanStock/Model/Sender.swift
+  - MyTaiwanStock/zh-Hant.lproj/Main.strings
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportViewModelTests.swift
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock.xcdatamodel/contents
+  - MyTaiwanStock/Model/Fee.swift
+  - MyTaiwanStock/Util/StockListRefresher.swift
+  - MyTaiwanStock/View Controller/AddDividendViewController.swift
+  - MyTaiwanStock/View Controller/AddStockNoViewController.swift
+  - fastlane/Appfile
+  - MyTaiwanStock/View/NewsListTableViewCell2.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportFlowTests.swift
+  - MyTaiwanStock/View Controller/View Model/AddHistoryViewModel.swift
+  - MyTaiwanStock/Screens/StockDetail/View/NewHistoryTableViewCell.xib
+  - MyTaiwanStockTests/ChartServiceTests.swift
+  - MyTaiwanStock/Screens/StockList/Model/MyStockList.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotVisionFixtures.swift
+  - MyTaiwanStock/View/StatisticDividendTableViewCell.xib
+  - MyTaiwanStock/Screens/Chat/Services/UnreadManager.swift
+  - MyTaiwanStock/View/HistoryCellModel.swift
+  - MyTaiwanStockTests/ResizableLayoutTests.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListRefresherTests.swift
+  - MyTaiwanStock/Screens/Statistics/ViewModel/StatisticViewModel.swift
+  - MyTaiwanStock/Model/MyStockList.swift
+  - MyTaiwanStock/Screens/TradeImport/Coordinator/TradeImportFlow.swift
+  - MyTaiwanStock/View Controller/StatisticViewController.swift
+  - MyTaiwanStock/ShareImport/PendingImportCoordinator.swift
+  - MyTaiwanStock/Screens/StockList/Coordinator/StockListCoordinator.swift
+  - MyTaiwanStock/View Controller/View Model/AddListViewModel.swift
+  - MyTaiwanStock/Screens/News/View/NewsListTableViewCell2.swift
+  - MyTaiwanStock/Model/OneDayStockInfo.swift
+  - MyTaiwanStock/SharedUI/FloatingButtonManager.swift
+  - scripts/generate_stock_list.py
+  - MyTaiwanStock/Base.lproj/Main.storyboard
+  - MyTaiwanStock/Util/ICloudBackupService.swift
+  - MyTaiwanStock/ShareImport/PendingBatchImageSource.swift
+  - MyTaiwanStock/View Controller/WalkthroughViewController.swift
+  - MyTaiwanStock/TradeCost/Model/FeeTaxFields.swift
+  - MyTaiwanStock/View/NewHistoryTableViewCell.xib
+  - MyTaiwanStockTests/TradeCost/FeeCalculatorTests.swift
+  - MyTaiwanStock/View Controller/DividendDetailViewController.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticStockTableViewCell.xib
+  - MyTaiwanStock/Screens/StockList/Model/StockNoStruct.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeImageSource.swift
+  - MyTaiwanStock/Util/StockListParser.swift
+  - MyTaiwanStockTests/SharedUI/FloatingButtonManagerTests.swift
+  - MyTaiwanStock/App/AppDelegate.swift
+  - MyTaiwanStock/OverViewCaculator.swift
+  - MyTaiwanStock/Util/StoreSchemaCompatibilityChecking.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticTableViewCell.swift
+  - MyTaiwanStock/Screens/News/ViewModel/NewsListViewModel.swift
+  - MyTaiwanStock/View/NewsListCellViewModel.swift
+  - MyTaiwanStockTests/BackupDestinationTests.swift
+  - MyTaiwanStock/FontManager.swift
+  - MyTaiwanStock/Shared/Model/HistoryOnline.swift
+  - MyTaiwanStock/ShareImport/SharedWithExtension/ShareImageImporter.swift
+  - MyTaiwanStock/View Controller/AddListViewController.swift
+  - MyTaiwanStock/Util/ChartService.swift
+  - MyTaiwanStockTests/StockMarketLookupTests.swift
+  - ShareExtension/ShareExtension.entitlements
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock 2.xcdatamodel/contents
+  - MyTaiwanStock/Resources/StockList.json
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotFixtures.swift
+  - MyTaiwanStockTests/Screens/StockList/TestStockListViewModel.swift
+  - MyTaiwanStock/Util/StockListRepository.swift
+  - .github/workflows/ci.yml
+  - MyTaiwanStock/Screens/TradeEntry/ViewController/AddHistoryViewController.swift
+  - MyTaiwanStock/Repository/NetworkServiceImpl.swift
+  - MyTaiwanStockTests/Screens/StockDetail/StockDetailOverviewTests.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewModel/HistoryCellModel.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/StockListViewController.swift
+  - MyTaiwanStock/View/StatisticStockTableViewCell.swift
+  - MyTaiwanStock/Util/LocalDBService.swift
+  - MyTaiwanStock/View Controller/View Model/NewsListViewModel.swift
+  - MyTaiwanStock/Screens/Dividend/ViewController/DividendDetailViewController.swift
+  - MyTaiwanStock/View Controller/AccountViewController.swift
+  - MyTaiwanStockTests/TradeCost/FeeSettingsTests.swift
+  - MyTaiwanStock/ShareImport/SharedWithExtension/PendingImportStore.swift
+  - MyTaiwanStock/View Controller/SettingViewController.swift
+  - MyTaiwanStock/Model/CoreData/ListStruct.swift
+  - MyTaiwanStock/Repository/TWSEStockInfoFetcher.swift
+  - MyTaiwanStockTests/HistoryOnlineTests.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeScreenshotParserTests.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewController/TradeEditViewController.swift
+  - fastlane/Fastfile
+  - MyTaiwanStock/Repository/NetworkService.swift
+  - MyTaiwanStock/StockList/StockListCoordinator.swift
+  - MyTaiwanStock/View/AddStockTableViewCell.swift
+  - MyTaiwanStock/AppCoordinator.swift
+  - MyTaiwanStock/StockList/ViewModel/StockListViewModel.swift
+  - MyTaiwanStockTests/TradeCost/FeeTaxFieldsTests.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddStockCellViewModel.swift
+  - MyTaiwanStock/Util/ICloudAvailabilityChecking.swift
+  - MyTaiwanStock/SceneDelegate.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewController/TradeImportPreviewViewController.swift
+  - MyTaiwanStock/View Controller/EditFeeViewController.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeTextRecognizer.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/StockNameResolver.swift
+  - MyTaiwanStockTests/ShareImport/PendingImportStoreTests.swift
+  - MyTaiwanStockTests/StockListRepositoryTests.swift
+  - StockNo+CoreDataProperties.swift
+  - MyTaiwanStock/View/StatisticStockTableViewCell.xib
+  - MyTaiwanStockTests/Screens/TradeEntry/AddHistoryViewControllerTests.swift
+  - MyTaiwanStock/Util/SceneICloudCoordinator.swift
+  - MyTaiwanStock/View Controller/NewsListViewController.swift
+  - MyTaiwanStock/Screens/StockList/View/AddStockTableViewCell.swift
+  - README.md
+  - MyTaiwanStock/Screens/TradeImport/Services/DefaultTradeImportStore.swift
+  - MyTaiwanStock/Model/FeeType.swift
+  - MyTaiwanStock/Screens/TradeImport/ViewModel/TradeImportViewModel.swift
+  - MyTaiwanStock/Screens/Dividend/View/DividendDetailTableViewCell.xib
+  - MyTaiwanStock/View/FloatingButtonManager.swift
+  - MyTaiwanStockTests/UIAlertController+Tapping.swift
+  - MyTaiwanStock/SharedUI/FontManager.swift
+  - MyTaiwanStock/Screens/StockDetail/Model/History.swift
+  - MyTaiwanStock/TradeCost/Services/FeeCalculator.swift
+  - MyTaiwanStockTests/StoreSchemaCompatibilityCheckerTests.swift
+  - MyTaiwanStock/Screens/Settings/ViewController/SettingViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/StockListViewModel.swift
+  - MyTaiwanStock/View Controller/View Model/AddDividendViewModel.swift
+  - MyTaiwanStock/Screens/StockDetail/Model/StockInfo.swift
+  - MyTaiwanStockTests/Screens/StockDetail/StockViewControllerTests.swift
+  - MyTaiwanStock/Screens/Dividend/ViewModel/AddDividendViewModel.swift
+  - ShareExtension/ShareViewController.swift
+  - MyTaiwanStock/Screens/Account/ViewController/AccountViewController.swift
+  - MyTaiwanStock/View/AddStockCellViewModel.swift
+  - MyTaiwanStock/Screens/News/Model/NewsAPI.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddListViewModel.swift
+  - AGENTS.md
+  - MyTaiwanStockTests/Screens/TradeImport/StockNameResolverTests.swift
+  - MyTaiwanStock/Util/ValidInputService.swift
+  - MyTaiwanStock/Info.plist
+  - MyTaiwanStock/Model/MyTaiwanStock.xcdatamodeld/MyTaiwanStock.xcdatamodel/contents
+  - MyTaiwanStock/App/DependencyContainer.swift
+  - MyTaiwanStock/DependencyContainer.swift
+  - MyTaiwanStock/Model/StockInfo.swift
+  - MyTaiwanStock/Util/URL+Extension.swift
+  - MyTaiwanStock/View Controller/MemoViewController.swift
+  - MyTaiwanStock/Util/Clock.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeImportPreviewViewControllerTests.swift
+  - docs/architecture/source-layout.md
+  - MyTaiwanStock/App/AppCoordinator.swift
+  - MyTaiwanStock/App/CustomTabBarViewController.swift
+  - MyTaiwanStockTests/ShareImport/PendingImportCoordinatorTests.swift
+  - MyTaiwanStock/Screens/News/ViewController/webViewController.swift
+  - fastlane/Matchfile
+  - MyTaiwanStock/Screens/StockList/ViewModel/AddStockNoViewModel.swift
+  - MyTaiwanStock/View Controller/StockViewController.swift
+  - fastlane/README.md
+  - MyTaiwanStock/Screens/TradeImport/Model/TradeImportModels.swift
+  - MyTaiwanStock/SharedUI/ViewController+extension.swift
+  - MyTaiwanStock/View Controller/View Model/StockDetailViewModel.swift
+  - MyTaiwanStock/Screens/News/ViewController/NewsListViewController.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticStockTableViewCell.swift
+  - MyTaiwanStock/SharedUI/FloatingButton.swift
+  - MyTaiwanStockTests/Screens/Account/AccountViewControllerImportTests.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListFilteringTests.swift
+  - MyTaiwanStock/View Controller/ChatViewController.swift
+  - MyTaiwanStock/View Controller/View Model/StatisticViewModel.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/AddListViewController.swift
+  - MyTaiwanStock/Util/StockMarketLookup.swift
+  - MyTaiwanStock/StockList/View/StockTableViewCell.swift
+  - ShareExtension/Info.plist
+  - MyTaiwanStock/Screens/TradeEntry/ViewModel/AddHistoryViewModel.swift
+  - MyTaiwanStock/AppDelegate.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewController/StockViewController.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeEditViewControllerTests.swift
+  - MyTaiwanStockTests/Screens/TradeImport/TradeTextRecognizerTests.swift
+  - MyTaiwanStock/View/StatisticDividendTableViewCell.swift
+  - MyTaiwanStockTests/Screens/StockList/StockListCoordinatorImportTests.swift
+  - MyTaiwanStock/Shared/Model/OneDayStockInfo.swift
+  - Gemfile
+  - MyTaiwanStock/Screens/StockDetail/View/NewHistoryTableViewCell.swift
+  - MyTaiwanStock/Model/Message.swift
+  - MyTaiwanStock/View Controller/CustomTabBarViewController.swift
+  - MyTaiwanStock/StockList/ViewController/StockListViewController.swift
+  - MyTaiwanStock/Model/StockNoList.swift
+  - MyTaiwanStock.xcodeproj/project.pbxproj
+  - MyTaiwanStock/Model/StockStatistic.swift
+  - MyTaiwanStock/View/NewHistoryTableViewCell.swift
+  - MyTaiwanStock/Util/OnlineDBService.swift
+  - MyTaiwanStock/Util/BackupDestination.swift
+  - MyTaiwanStockTests/LocalDBServiceCrashFixesTests.swift
+  - MyTaiwanStock/Screens/Chat/ViewController/ChatViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewModel/StockCellViewModel.swift
+  - MyTaiwanStockTests/HistoryDocumentSelectorTests.swift
+  - MyTaiwanStockTests/Screens/Settings/FeeSettingsViewControllerTests.swift
+  - MyTaiwanStock/Shared/Model/MyTaiwanStock.xcdatamodeld/.xccurrentversion
+  - MyTaiwanStock/Model/History.swift
+  - MyTaiwanStock/UnreadManager.swift
+  - MyTaiwanStock/View Controller/View Model/ChatViewModel.swift
+  - Localizable.xcstrings
+  - MyTaiwanStock/Screens/StockList/Model/ListStruct.swift
+  - MyTaiwanStock/View Controller/webViewController.swift
+  - MyTaiwanStock/Screens/Chat/Model/Sender.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticDividendTableViewCell.xib
+  - MyTaiwanStock/View/ViewController+extension.swift
+  - MyTaiwanStock/View Controller/View Model/AddStockNoViewModel.swift
+  - MyTaiwanStockTests/Screens/TradeEntry/AddHistoryViewModelTests.swift
+  - MyTaiwanStock/Screens/StockDetail/ViewModel/StockDetailViewModel.swift
+  - MyTaiwanStockTests/TradeCost/OverViewCalculatorTests.swift
+  - MyTaiwanStockTests/SceneICloudCoordinatorTests.swift
+  - MyTaiwanStockTests/TestStockListViewModel.swift
+  - MyTaiwanStock/Screens/Chat/ViewModel/ChatViewModel.swift
+  - MyTaiwanStock/TradeCost/Services/OverViewCalculator.swift
+  - MyTaiwanStock/Screens/TradeEntry/ViewController/MemoViewController.swift
+  - MyTaiwanStock/Screens/Onboarding/ViewController/WalkthroughViewController.swift
+  - MyTaiwanStockTests/InvestHistoryMigrationTests.swift
+  - MyTaiwanStockTests/Screens/StockList/DuplicateStockNoTests.swift
+  - MyTaiwanStock/Screens/Chat/Model/Channel.swift
+  - .github/workflows/testflight.yml
+  - CLAUDE.md
+  - MyTaiwanStock/Model/CoreData/StockNoStruct.swift
+  - MyTaiwanStock/Screens/Statistics/View/StatisticDividendTableViewCell.swift
+  - MyTaiwanStock/Screens/Statistics/Model/StockStatistic.swift
+  - MyTaiwanStock/Screens/Statistics/ViewController/StatisticViewController.swift
+  - MyTaiwanStockTests/ShareImport/ShareImageImporterTests.swift
+  - MyTaiwanStock/en.lproj/Main.strings
+  - MyTaiwanStock/Util/UserDefault+Extension.swift
+  - MyTaiwanStock/Model/NewsAPI.swift
+  - MyTaiwanStockTests/Screens/StockList/ListNameTests.swift
+  - MyTaiwanStockTests/testOverViewCalculator.swift
+  - MyTaiwanStock/Screens/StockList/View/StockTableViewCell.swift
+  - MyTaiwanStock/StockList/ViewModel/StockCellViewModel.swift
+  - MyTaiwanStockTests/Screens/TradeImport/DefaultTradeImportStoreTests.swift
+  - MyTaiwanStock/Screens/StockList/Model/FavList.swift
+  - MyTaiwanStock/Screens/Dividend/View/DividendDetailTableViewCell.swift
+  - MyTaiwanStockTests/ICloudBackupServiceTests.swift
+  - MyTaiwanStock/App/SceneDelegate.swift
+  - MyTaiwanStock/View/StatisticTableViewCell.swift
+  - MyTaiwanStock/Model/OnlineDB/HistoryOnline.swift
+  - MyTaiwanStock/View/FloatingButton.swift
+  - MyTaiwanStock/Screens/News/ViewModel/NewsListCellViewModel.swift
+  - MyTaiwanStock/Screens/Chat/Model/Message.swift
+  - MyTaiwanStock/Screens/Dividend/ViewController/AddDividendViewController.swift
+  - MyTaiwanStock/Screens/StockList/ViewController/AddStockNoViewController.swift
+  - MyTaiwanStock/Shared/Model/StockListEntry.swift
+  - MyTaiwanStock/View Controller/AddHistoryViewController.swift
+  - MyTaiwanStock/Screens/TradeImport/Services/TradeScreenshotParser.swift
+  - MyTaiwanStock/View/DividendDetailTableViewCell.swift
+  - MyTaiwanStockTests/Screens/Settings/SettingViewControllerTests.swift
+  - MyTaiwanStockTests/ValidInputServiceTest.swift
+  - MyTaiwanStockTests/Screens/StockList/AddStockNoViewModelTests.swift
+  - MyTaiwanStock/View/DividendDetailTableViewCell.xib
+  - MyTaiwanStock/Model/Channel.swift
+  - MyTaiwanStock/Util/HistoryDocumentSelector.swift
+  - MyTaiwanStock/TradeCost/Model/FeeSettings.swift
+  - Gemfile.lock
+  - MyTaiwanStock/Screens/Settings/ViewController/FeeSettingsViewController.swift
+-->

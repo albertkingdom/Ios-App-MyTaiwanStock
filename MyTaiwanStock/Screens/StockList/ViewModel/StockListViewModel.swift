@@ -48,6 +48,8 @@ class StockListViewModel: ObservableObject {
     }
 
     private var onedayStockInfo: [OneDayStockInfoDetail] = []
+    /// 每支股票最近一次的報價，切換清單、沒有成交價或查詢失敗時沿用
+    private var latestQuotes: [String: OneDayStockInfoDetail] = [:]
 
     var stockCellDatasCombine = CurrentValueSubject<
         [StockCellViewModel], Never
@@ -284,34 +286,6 @@ class StockListViewModel: ObservableObject {
     }
     private func fetchStockInfo(stockNos: [String]) {
         repository.fetchOneDayStockInfoCombine(stockList: stockNos)
-            .map { stockInfo -> [OneDayStockInfoDetail] in
-                self.onedayStockInfo = stockInfo.msgArray
-                return stockInfo.msgArray
-            }
-            .flatMap { stockInfoDetails -> AnyPublisher<[StockCellViewModel], Error> in
-                // 建立一個映射，用於快速查找股票資訊
-                // API 可能回傳重複的 stockNo，保留第一筆避免 crash
-                let stockInfoMap = Dictionary(
-                    stockInfoDetails.map { ($0.stockNo, $0) },
-                    uniquingKeysWith: { first, _ in first }
-                )
-                
-                // 根據傳入的 stockNos 順序建立 ViewModel
-                let cellVMs = stockNos.map { stockNo -> StockCellViewModel in
-                    if let stockInfo = stockInfoMap[stockNo] {
-                        return StockCellViewModel(
-                            stock: stockInfo,
-                            priceDiffInPercentage: self.priceDiffFormat.value
-                        )
-                    } else {
-                        // 如果找不到股票資訊，創建一個空的 ViewModel
-                        return StockCellViewModel(stockNo: stockNo)
-                    }
-                }
-                return Just(cellVMs)
-                    .setFailureType(to: Error.self)
-                    .eraseToAnyPublisher()
-            }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 guard let self = self else { return }
@@ -319,16 +293,23 @@ class StockListViewModel: ObservableObject {
                 switch completion {
                 case .failure(let error):
                     print("請求台股資料錯誤 \(error)")
-                    let stockCellViewModels = stockNos.map {
-                        StockCellViewModel(stockNo: $0)
-                    }
-                    self.stockCellDatasCombine.send(stockCellViewModels)
+                    // 保留上一次的報價，等下次查詢成功再更新
+                    self.stockCellDatasCombine.send(self.makeCells(for: stockNos))
                 case .finished:
                     break
                 }
-            } receiveValue: { [weak self] cellVMs in
+            } receiveValue: { [weak self] stockInfo in
                 guard let self = self else { return }
-                self.stockCellDatasCombine.send(cellVMs)
+                self.onedayStockInfo = stockInfo.msgArray.map {
+                    $0.fillingMissingPrice(from: self.latestQuotes[$0.stockNo])
+                }
+                // API 可能回傳重複的 stockNo，保留第一筆避免 crash
+                let quotes = Dictionary(
+                    self.onedayStockInfo.map { ($0.stockNo, $0) },
+                    uniquingKeysWith: { first, _ in first }
+                )
+                self.latestQuotes.merge(quotes) { _, new in new }
+                self.stockCellDatasCombine.send(self.makeCells(for: stockNos))
 
                 if #available(iOS 16.1, *) {
                     self.updateLiveActivityIfNeeded()
@@ -336,6 +317,19 @@ class StockListViewModel: ObservableObject {
                 }
             }
             .store(in: &self.subscription)
+    }
+
+    /// 根據傳入的 stockNos 順序建立 ViewModel，從未取得報價的股票顯示為空
+    private func makeCells(for stockNos: [String]) -> [StockCellViewModel] {
+        stockNos.map { stockNo in
+            guard let quote = latestQuotes[stockNo] else {
+                return StockCellViewModel(stockNo: stockNo)
+            }
+            return StockCellViewModel(
+                stock: quote,
+                priceDiffInPercentage: priceDiffFormat.value
+            )
+        }
     }
 
     func deleteStockNumber(stockNo: String) {

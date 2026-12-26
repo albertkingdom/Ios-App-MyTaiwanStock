@@ -46,12 +46,9 @@ struct StockCellViewModel: Hashable {
         stockPrice = price
 
         
-        if let currentPrice = Float(stock.current), let yesterDayPrice = Float(stock.yesterDayPrice), let openPrice = Float(stock.open) {
+        if let currentPrice = Float(stock.current), let yesterDayPrice = Float(stock.yesterDayPrice), yesterDayPrice > 0 {
             let diff = currentPrice - yesterDayPrice
-            var diffPercent = (currentPrice - openPrice)/openPrice
-            if stock.time == "13:30:00" {
-                diffPercent = (currentPrice - yesterDayPrice)/yesterDayPrice
-            }
+            let diffPercent = diff / yesterDayPrice * 100
             stockPriceDiff = String(format: "%.2f", diff)
             
             stockPriceDiffPercent = String(format: "%.3f", diffPercent) + "%"

@@ -53,8 +53,9 @@ struct Provider: TimelineProvider {
                     completion(timeline)
                     return
                 }
-                var stockDatas = data.msgArray.map { priceData in
-                    WidgetStockData(stockNo: priceData.stockNo,
+                var stockDatas = data.msgArray.map { quote in
+                    let priceData = quote.fillingMissingPrice(from: nil)
+                    return WidgetStockData(stockNo: priceData.stockNo,
                                     current: priceData.current,
                                     shortName: priceData.shortName,
                                     yesterDayPrice: priceData.yesterDayPrice)

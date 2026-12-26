@@ -149,6 +149,10 @@ class StockListViewController: UIViewController, Navigator {
     }
     @objc func onAppEnterForeground() {
         logger.debug("view enter foreground")
+        // 進入背景時停掉了報價的 timer，而回到前景不會觸發 viewWillAppear，要在這裡恢復。
+        // 清單不在畫面上時不用查，重新出現時 viewWillAppear 會處理。
+        guard viewIfLoaded?.window != nil else { return }
+        didRefresh.send()
     }
     @objc func onAppEnterBackground() {
         logger.debug("onAppEnterBackground")

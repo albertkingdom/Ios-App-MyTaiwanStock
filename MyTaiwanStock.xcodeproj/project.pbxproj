@@ -60,6 +60,7 @@
 		946C3CBE6A927A9A24FF46C4 /* TradeTextRecognizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E56EE9FEDB8EF9AEEA8030 /* TradeTextRecognizerTests.swift */; };
 		98B3CEF3284E683E33E497F5 /* FeeSettingsViewControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A44F97190BCCAA4439E7491 /* FeeSettingsViewControllerTests.swift */; };
 		9C46597DB4F3D4AAB04B845D /* StockListCoordinatorImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D24D8738ED48BBC337A4CE12 /* StockListCoordinatorImportTests.swift */; };
+		D1B34509ED0DE9B69FC03475 /* StockListForegroundRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DE5EB0E79687E8300236540 /* StockListForegroundRefreshTests.swift */; };
 		9E54B0369028A1C694D3FFBA /* TradeTextRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCB4ED896BEF3DDC8FABEF46 /* TradeTextRecognizer.swift */; };
 		A0643F108808C43BAEF0C87E /* PendingBatchImageSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 835586F265E3CA5C07AE2988 /* PendingBatchImageSource.swift */; };
 		A1065AD22C21CEF30033A319 /* WalkthroughViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1065AD12C21CEF30033A319 /* WalkthroughViewController.swift */; };
@@ -439,6 +440,7 @@
 		D0B1C2A3E4F5061728394A5C /* DuplicateStockNoTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DuplicateStockNoTests.swift; sourceTree = "<group>"; };
 		D0B1C2A3E4F5061728394A5E /* ListNameTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ListNameTests.swift; sourceTree = "<group>"; };
 		D24D8738ED48BBC337A4CE12 /* StockListCoordinatorImportTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StockListCoordinatorImportTests.swift; sourceTree = "<group>"; };
+		6DE5EB0E79687E8300236540 /* StockListForegroundRefreshTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StockListForegroundRefreshTests.swift; sourceTree = "<group>"; };
 		D58D87D037B5D9470F5316F8 /* StockListRefresher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StockListRefresher.swift; sourceTree = "<group>"; };
 		D7350AD98A6DF1E57CDA1107 /* AddHistoryViewModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AddHistoryViewModelTests.swift; sourceTree = "<group>"; };
 		D7468712F972AC4EDD765663 /* StockMarketLookupTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StockMarketLookupTests.swift; sourceTree = "<group>"; };
@@ -1395,6 +1397,7 @@
 			children = (
 				35EDD97E7F23FFCC4B3C4D8D /* AddStockNoViewModelTests.swift */,
 				D24D8738ED48BBC337A4CE12 /* StockListCoordinatorImportTests.swift */,
+				6DE5EB0E79687E8300236540 /* StockListForegroundRefreshTests.swift */,
 				AC9954537E9A152ABDC0F28B /* StockListFilteringTests.swift */,
 				5AC4FF1C38A3B38F1BFAD283 /* StockListRefresherTests.swift */,
 				A11E04692CF2DE1100138497 /* TestStockListViewModel.swift */,
@@ -1716,6 +1719,7 @@
 				565EB99AFDB762F5CEB6B677 /* PendingImportCoordinatorTests.swift in Sources */,
 				2499E673F963639825B82AE6 /* UIAlertController+Tapping.swift in Sources */,
 				9C46597DB4F3D4AAB04B845D /* StockListCoordinatorImportTests.swift in Sources */,
+				D1B34509ED0DE9B69FC03475 /* StockListForegroundRefreshTests.swift in Sources */,
 				1A67895619F1CB7C745E1FEF /* FeeCalculatorTests.swift in Sources */,
 				8FABFB2C6A0FA23BBEABAE6E /* FeeSettingsTests.swift in Sources */,
 				E9A1058D4455729EB32EBD7C /* InvestHistoryMigrationTests.swift in Sources */,

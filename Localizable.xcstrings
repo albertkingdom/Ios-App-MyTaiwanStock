@@ -136,6 +136,74 @@
           }
         }
       }
+    },
+    "statisticVC_empty_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No trade records yet"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有交易紀錄"
+          }
+        }
+      }
+    },
+    "statisticVC_empty_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a stock and tap + to add a trade, or import a screenshot."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到「列表」點選股票，再按右上角的「＋」新增買賣紀錄，也可以用「截圖匯入」。"
+          }
+        }
+      }
+    },
+    "statisticVC_sold_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No current holdings"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前沒有持股"
+          }
+        }
+      }
+    },
+    "statisticVC_sold_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have sold all your stocks. Your dividends are still listed."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "股票都已賣出。切換到「股利」可以查看股利紀錄。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

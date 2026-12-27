@@ -88,4 +88,52 @@ final class LocalDBServiceCrashFixesTests: XCTestCase {
         let error = NSError(domain: NSCocoaErrorDomain, code: CKError.Code.notAuthenticated.rawValue)
         XCTAssertNil(LocalDBService.knownRecoverableCKErrorCode(for: error))
     }
+
+    // MARK: - Persistent history
+
+    func test_purgePersistentHistory_removes_old_history_and_keeps_the_data() throws {
+        let originalContainer = LocalDBService.shared.container
+        defer { LocalDBService.shared.container = originalContainer }
+        let storeURL = FileManager.default.temporaryDirectory.appendingPathComponent("history-\(UUID().uuidString).sqlite")
+        let container = NSPersistentContainer(
+            name: "MyTaiwanStock", managedObjectModel: originalContainer.managedObjectModel)
+        let description = NSPersistentStoreDescription(url: storeURL)
+        description.shouldAddStoreAsynchronously = false
+        description.setOption(true as NSNumber, forKey: NSPersistentHistoryTrackingKey)
+        container.persistentStoreDescriptions = [description]
+        container.loadPersistentStores { _, error in XCTAssertNil(error) }
+        defer {
+            for store in container.persistentStoreCoordinator.persistentStores {
+                try? container.persistentStoreCoordinator.remove(store)
+            }
+            SQLiteStoreFileSet(mainURL: storeURL).allURLs.forEach { try? FileManager.default.removeItem(at: $0) }
+        }
+        LocalDBService.shared.container = container
+        let context = container.viewContext
+
+        let suiteName = "history-\(UUID().uuidString)"
+        let userDefaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { userDefaults.removePersistentDomain(forName: suiteName) }
+        let tracker = UserDataChangeTracker(userDefaults: userDefaults)
+        tracker.startObserving(context)
+
+        let trade = NSEntityDescription.insertNewObject(forEntityName: "InvestHistory", into: context)
+        trade.setValue("2330", forKey: "stockNo")
+        trade.setValue(Date(), forKey: "date")
+        try context.save()
+        let changeDate = try XCTUnwrap(tracker.lastChangeDate)
+        XCTAssertEqual(try historyTransactionCount(in: context), 1)
+
+        LocalDBService.shared.purgePersistentHistory()
+
+        XCTAssertEqual(try historyTransactionCount(in: context), 0)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<NSManagedObject>(entityName: "InvestHistory")), 1)
+        XCTAssertEqual(tracker.lastChangeDate, changeDate)
+    }
+
+    private func historyTransactionCount(in context: NSManagedObjectContext) throws -> Int {
+        let request = NSPersistentHistoryChangeRequest.fetchHistory(after: Date.distantPast)
+        let result = try context.execute(request) as? NSPersistentHistoryResult
+        return (result?.result as? [NSPersistentHistoryTransaction])?.count ?? 0
+    }
 }

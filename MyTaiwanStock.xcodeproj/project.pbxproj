@@ -52,16 +52,19 @@
 		85022264D8C3DC74598DFBC5 /* LocalDBServiceCrashFixesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B000A994999CDE40E7C0CAD6 /* LocalDBServiceCrashFixesTests.swift */; };
 		88959627407C403447D285E5 /* TradeScreenshotParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A4206DDD948FB6376369D3 /* TradeScreenshotParserTests.swift */; };
 		88BEE1E19FFE04C57D16DB7A /* ICloudBackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35BE1FA033A9EAAAD45D552C /* ICloudBackupService.swift */; };
+		7C1E5A90D2B84F63A1E7C503 /* UserDataChangeTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1E5A90D2B84F63A1E7C504 /* UserDataChangeTracker.swift */; };
 		8C405C0EE225621F41E8FCA7 /* FeeSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFED6DE1D62AA2B4E86C09B6 /* FeeSettings.swift */; };
 		8D01BEDFCDF2898AF0DEDA92 /* StockListEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD93EF53658832306E290E9C /* StockListEntry.swift */; };
 		8F13248E195BA87B11F1DD67 /* TradeImportPreviewViewControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E571E6AC97963B0E4C8891FE /* TradeImportPreviewViewControllerTests.swift */; };
 		8FABFB2C6A0FA23BBEABAE6E /* FeeSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D81C19E456102036C3F5039 /* FeeSettingsTests.swift */; };
 		9079AA8B35002B8DED3B7894 /* ICloudBackupServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F24890FEBA8232DE81E0095 /* ICloudBackupServiceTests.swift */; };
+		7C1E5A90D2B84F63A1E7C505 /* UserDataChangeTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1E5A90D2B84F63A1E7C506 /* UserDataChangeTrackerTests.swift */; };
 		90818AB5E0F9F0827FF11493 /* PendingImportCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7567F2B0D7B387649C2D41A1 /* PendingImportCoordinator.swift */; };
 		946C3CBE6A927A9A24FF46C4 /* TradeTextRecognizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E56EE9FEDB8EF9AEEA8030 /* TradeTextRecognizerTests.swift */; };
 		98B3CEF3284E683E33E497F5 /* FeeSettingsViewControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A44F97190BCCAA4439E7491 /* FeeSettingsViewControllerTests.swift */; };
 		9C46597DB4F3D4AAB04B845D /* StockListCoordinatorImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D24D8738ED48BBC337A4CE12 /* StockListCoordinatorImportTests.swift */; };
 		D1B34509ED0DE9B69FC03475 /* StockListForegroundRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DE5EB0E79687E8300236540 /* StockListForegroundRefreshTests.swift */; };
+		7C1E5A90D2B84F63A1E7C501 /* StockPriceWriteBackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1E5A90D2B84F63A1E7C502 /* StockPriceWriteBackTests.swift */; };
 		9E54B0369028A1C694D3FFBA /* TradeTextRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCB4ED896BEF3DDC8FABEF46 /* TradeTextRecognizer.swift */; };
 		A0643F108808C43BAEF0C87E /* PendingBatchImageSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 835586F265E3CA5C07AE2988 /* PendingBatchImageSource.swift */; };
 		A1065AD22C21CEF30033A319 /* WalkthroughViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1065AD12C21CEF30033A319 /* WalkthroughViewController.swift */; };
@@ -301,6 +304,7 @@
 		1D81C19E456102036C3F5039 /* FeeSettingsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FeeSettingsTests.swift; sourceTree = "<group>"; };
 		1DA45FEE2F5F881A51DBD9ED /* FloatingButtonManagerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FloatingButtonManagerTests.swift; sourceTree = "<group>"; };
 		1F24890FEBA8232DE81E0095 /* ICloudBackupServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ICloudBackupServiceTests.swift; sourceTree = "<group>"; };
+		7C1E5A90D2B84F63A1E7C506 /* UserDataChangeTrackerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UserDataChangeTrackerTests.swift; sourceTree = "<group>"; };
 		26E5B53D701FA2A0250ACBA2 /* TWSEStockInfoFetcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TWSEStockInfoFetcher.swift; sourceTree = "<group>"; };
 		273217F8284584EE8DAE887B /* ChartServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChartServiceTests.swift; sourceTree = "<group>"; };
 		2A44F97190BCCAA4439E7491 /* FeeSettingsViewControllerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FeeSettingsViewControllerTests.swift; sourceTree = "<group>"; };
@@ -309,6 +313,7 @@
 		33ED63165D40C72C1A110698 /* PendingImportStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PendingImportStore.swift; sourceTree = "<group>"; };
 		344EF2A4392E0936741F7193 /* StockMarketLookup.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StockMarketLookup.swift; sourceTree = "<group>"; };
 		35BE1FA033A9EAAAD45D552C /* ICloudBackupService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ICloudBackupService.swift; sourceTree = "<group>"; };
+		7C1E5A90D2B84F63A1E7C504 /* UserDataChangeTracker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UserDataChangeTracker.swift; sourceTree = "<group>"; };
 		35EDD97E7F23FFCC4B3C4D8D /* AddStockNoViewModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AddStockNoViewModelTests.swift; sourceTree = "<group>"; };
 		36DAE738BFD46BF3EF2FD877 /* TradeScreenshotVisionFixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TradeScreenshotVisionFixtures.swift; sourceTree = "<group>"; };
 		38636568B743F70FE246F6FE /* TradeImportFlow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TradeImportFlow.swift; sourceTree = "<group>"; };
@@ -443,6 +448,7 @@
 		D0B1C2A3E4F5061728394A5E /* ListNameTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ListNameTests.swift; sourceTree = "<group>"; };
 		D24D8738ED48BBC337A4CE12 /* StockListCoordinatorImportTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StockListCoordinatorImportTests.swift; sourceTree = "<group>"; };
 		6DE5EB0E79687E8300236540 /* StockListForegroundRefreshTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StockListForegroundRefreshTests.swift; sourceTree = "<group>"; };
+		7C1E5A90D2B84F63A1E7C502 /* StockPriceWriteBackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StockPriceWriteBackTests.swift; sourceTree = "<group>"; };
 		D58D87D037B5D9470F5316F8 /* StockListRefresher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StockListRefresher.swift; sourceTree = "<group>"; };
 		D7350AD98A6DF1E57CDA1107 /* AddHistoryViewModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AddHistoryViewModelTests.swift; sourceTree = "<group>"; };
 		D7468712F972AC4EDD765663 /* StockMarketLookupTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StockMarketLookupTests.swift; sourceTree = "<group>"; };
@@ -1031,6 +1037,7 @@
 			children = (
 				A181945828B88209009475E9 /* ValidInputServiceTest.swift */,
 				1F24890FEBA8232DE81E0095 /* ICloudBackupServiceTests.swift */,
+				7C1E5A90D2B84F63A1E7C506 /* UserDataChangeTrackerTests.swift */,
 				B000A994999CDE40E7C0CAD6 /* LocalDBServiceCrashFixesTests.swift */,
 				0A260454FDA074BE16F88EFA /* BackupDestinationTests.swift */,
 				4527BB5764FC0481AAFCE3E6 /* SceneICloudCoordinatorTests.swift */,
@@ -1351,6 +1358,7 @@
 				957B7DA882FDC55B06E94968 /* ICloudAvailabilityChecking.swift */,
 				5336FBA6B104EF2D3C240B32 /* BackupDestination.swift */,
 				35BE1FA033A9EAAAD45D552C /* ICloudBackupService.swift */,
+				7C1E5A90D2B84F63A1E7C504 /* UserDataChangeTracker.swift */,
 				EDBFA9181BDA2CA0B0071FFE /* StoreSchemaCompatibilityChecking.swift */,
 				728B8AFF86C937E2E8BECCB9 /* SceneICloudCoordinator.swift */,
 				9D06AAFE532A45BB2550AE10 /* StockListParser.swift */,
@@ -1409,6 +1417,7 @@
 				35EDD97E7F23FFCC4B3C4D8D /* AddStockNoViewModelTests.swift */,
 				D24D8738ED48BBC337A4CE12 /* StockListCoordinatorImportTests.swift */,
 				6DE5EB0E79687E8300236540 /* StockListForegroundRefreshTests.swift */,
+				7C1E5A90D2B84F63A1E7C502 /* StockPriceWriteBackTests.swift */,
 				AC9954537E9A152ABDC0F28B /* StockListFilteringTests.swift */,
 				5AC4FF1C38A3B38F1BFAD283 /* StockListRefresherTests.swift */,
 				A11E04692CF2DE1100138497 /* TestStockListViewModel.swift */,
@@ -1701,6 +1710,7 @@
 				A11E046D2CF2EBE700138497 /* OverViewCalculatorTests.swift in Sources */,
 				A1DE92752DBCC68600D743C7 /* List+CoreDataProperties.swift in Sources */,
 				9079AA8B35002B8DED3B7894 /* ICloudBackupServiceTests.swift in Sources */,
+				7C1E5A90D2B84F63A1E7C505 /* UserDataChangeTrackerTests.swift in Sources */,
 				85022264D8C3DC74598DFBC5 /* LocalDBServiceCrashFixesTests.swift in Sources */,
 				D0B1C2A3E4F5061728394A5B /* DuplicateStockNoTests.swift in Sources */,
 				D0B1C2A3E4F5061728394A5D /* ListNameTests.swift in Sources */,
@@ -1732,6 +1742,7 @@
 				2499E673F963639825B82AE6 /* UIAlertController+Tapping.swift in Sources */,
 				9C46597DB4F3D4AAB04B845D /* StockListCoordinatorImportTests.swift in Sources */,
 				D1B34509ED0DE9B69FC03475 /* StockListForegroundRefreshTests.swift in Sources */,
+				7C1E5A90D2B84F63A1E7C501 /* StockPriceWriteBackTests.swift in Sources */,
 				1A67895619F1CB7C745E1FEF /* FeeCalculatorTests.swift in Sources */,
 				8FABFB2C6A0FA23BBEABAE6E /* FeeSettingsTests.swift in Sources */,
 				E9A1058D4455729EB32EBD7C /* InvestHistoryMigrationTests.swift in Sources */,
@@ -1852,6 +1863,7 @@
 				684966E6923F08AE3890C7BB /* ICloudAvailabilityChecking.swift in Sources */,
 				248A663993B36BBA068B4D84 /* BackupDestination.swift in Sources */,
 				88BEE1E19FFE04C57D16DB7A /* ICloudBackupService.swift in Sources */,
+				7C1E5A90D2B84F63A1E7C503 /* UserDataChangeTracker.swift in Sources */,
 				323D9FD28FA5AB52C615B5F9 /* StoreSchemaCompatibilityChecking.swift in Sources */,
 				043375401A165B414B28A950 /* SceneICloudCoordinator.swift in Sources */,
 				8D01BEDFCDF2898AF0DEDA92 /* StockListEntry.swift in Sources */,

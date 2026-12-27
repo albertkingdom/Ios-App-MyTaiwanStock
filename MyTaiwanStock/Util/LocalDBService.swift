@@ -22,6 +22,7 @@ class LocalDBService {
 
     static let shared = LocalDBService()
     var container: NSPersistentContainer
+    let userDataChangeTracker = UserDataChangeTracker()
     private let iCloudAvailabilityChecking: ICloudAvailabilityChecking
 
     // MARK: - Core Data Saving support
@@ -49,10 +50,21 @@ class LocalDBService {
     private init(iCloudAvailabilityChecking: ICloudAvailabilityChecking = DefaultICloudAvailabilityChecker()) {
         self.iCloudAvailabilityChecking = iCloudAvailabilityChecking
         container = LocalDBService.configureContainer()
+        // Read before loading: opening the store can change its files.
+        let storeDate = container.persistentStoreDescriptions.first?.url
+            .flatMap(UserDataChangeTracker.latestModificationDate(ofStoreAt:))
         loadPersistentStores()
+        userDataChangeTracker.seedIfNeeded(storeDate: storeDate, hasUserData: hasUserData())
+        userDataChangeTracker.startObserving(container.viewContext)
 
         if !iCloudAvailabilityChecking.isICloudAvailable() {
             print("LocalDBService: iCloud is not available on this device; iCloud backup will be disabled but local Core Data continues to work normally.")
+        }
+    }
+
+    private func hasUserData() -> Bool {
+        ["List", "StockNo", "InvestHistory", "StockDividend", "CashDividend"].contains { entity in
+            ((try? context.count(for: NSFetchRequest<NSManagedObject>(entityName: entity))) ?? 0) > 0
         }
     }
 
@@ -247,31 +259,45 @@ class LocalDBService {
         }
         return lists
     }
-    // update currentPrice property of stockNo
+    /// 把報價寫回 StockNo.currentPrice，統計分頁用它計算市值。
+    /// 沒有有效價格（例如 "-"）時保留原值；價格沒變就不存檔。
     func updateStockNoInDBwithPrice(stockNos: [String], cellViewModels: [StockCellViewModel]) {
-        
+        let prices = Dictionary(
+            cellViewModels.compactMap { cell -> (String, Double)? in
+                guard let price = Double(cell.stockPrice), price.isFinite, price > 0 else { return nil }
+                return (cell.stockNo, price)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        guard !prices.isEmpty else { return }
+
         let fetchRequest: NSFetchRequest<StockNo> = StockNo.fetchRequest()
         fetchRequest.predicate = NSPredicate(format: "stockNo IN %@", stockNos)
         do {
-            let stocks = try context.fetch(fetchRequest)
-            print("updateStockNoFromDBwithPrice stocks \(stocks), stocks count \(stocks.count)")
-            
-            for stock in stocks {
-                if let price = cellViewModels.first(where: {$0.stockNo==stock.stockNo})?.stockPrice,
-                   let priceDouble = Double(price) {
-                    
-                    stock.currentPrice = priceDouble
-                }
-                
+            var hasNewPrice = false
+            for stock in try context.fetch(fetchRequest) {
+                guard let stockNo = stock.stockNo, let price = prices[stockNo],
+                      stock.currentPrice != price else { continue }
+                stock.currentPrice = price
+                hasNewPrice = true
             }
-            saveContext()
-            
+            if hasNewPrice {
+                saveContext()
+            }
         } catch let error {
             print(error.localizedDescription)
         }
-        
     }
     
+    /// 清除先前的歷程紀錄。沒有任何地方讀取歷程，但報價每次存檔都會新增一筆。
+    func purgePersistentHistory() {
+        do {
+            try context.execute(NSPersistentHistoryChangeRequest.deleteHistory(before: Date()))
+        } catch {
+            print("LocalDBService.purgePersistentHistory failed: \(error)")
+        }
+    }
+
     func fetchStockPriceFromDB(with stockNos: [String]) -> [StockNo]{
         let fetchRequest: NSFetchRequest<StockNo> = StockNo.fetchRequest()
         fetchRequest.predicate = NSPredicate(format: "stockNo IN %@", stockNos)

@@ -309,7 +309,10 @@ class StockListViewModel: ObservableObject {
                     uniquingKeysWith: { first, _ in first }
                 )
                 self.latestQuotes.merge(quotes) { _, new in new }
-                self.stockCellDatasCombine.send(self.makeCells(for: stockNos))
+                let cells = self.makeCells(for: stockNos)
+                // 統計分頁用本機的價格計算市值
+                self.repository.updateStockNoInDBwithPrice(stockNos: stockNos, cellViewModels: cells)
+                self.stockCellDatasCombine.send(cells)
 
                 if #available(iOS 16.1, *) {
                     self.updateLiveActivityIfNeeded()

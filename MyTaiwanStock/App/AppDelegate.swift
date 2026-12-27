@@ -25,6 +25,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
         MainActor.assumeIsolated { _ = StockListRepository.shared }
         // 清理舊版本可能留下的重複清單與股票（曾造成 1.19 (14) 啟動 crash）
         LocalDBService.shared.removeDuplicateListsAndStockNos()
+        LocalDBService.shared.purgePersistentHistory()
         registerForPushNotifications()
         Messaging.messaging().delegate = self
         UNUserNotificationCenter.current().delegate = self

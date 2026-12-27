@@ -29,11 +29,16 @@ final class FakeICloudAvailabilityChecker: ICloudAvailabilityChecking {
 final class FakeBackupDestination: BackupDestination {
     private(set) var writeCallCount = 0
     private(set) var lastWrittenURL: URL?
+    private(set) var lastWrittenContent: String?
     var snapshotURL: URL?
+    /// Runs while the snapshot is being written.
+    var onWrite: () throws -> Void = {}
 
     func write(snapshotAt url: URL) throws {
+        lastWrittenContent = try? String(contentsOf: url, encoding: .utf8)
         writeCallCount += 1
         lastWrittenURL = url
+        try onWrite()
     }
 
     func latestSnapshotURL() -> URL? {
@@ -69,6 +74,9 @@ final class FakeStoreMigrationVerifier: StoreMigrationVerifying {
 final class ICloudBackupServiceTests: XCTestCase {
     private var tempStoreURL: URL!
     private var stagingDirectory: URL!
+    private var lastUserDataChange: Date?
+    private var areStoreWritesPaused = false
+    private var pauseCount = 0
 
     override func setUp() {
         super.setUp()
@@ -77,6 +85,7 @@ final class ICloudBackupServiceTests: XCTestCase {
         FileManager.default.createFile(atPath: tempStoreURL.path, contents: Data("test".utf8))
         stagingDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("ICloudBackupServiceTests-staging-\(UUID().uuidString)", isDirectory: true)
+        lastUserDataChange = .distantPast
     }
 
     override func tearDown() {
@@ -84,11 +93,18 @@ final class ICloudBackupServiceTests: XCTestCase {
         try? FileManager.default.removeItem(at: stagingDirectory)
         tempStoreURL = nil
         stagingDirectory = nil
+        lastUserDataChange = nil
         super.tearDown()
     }
 
     private func setStoreModificationDate(_ date: Date) {
         try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: tempStoreURL.path)
+    }
+
+    /// A save of user data also changes the store file.
+    private func setUserDataChangeDate(_ date: Date) {
+        setStoreModificationDate(date)
+        lastUserDataChange = date
     }
 
     private func makeService(
@@ -111,6 +127,13 @@ final class ICloudBackupServiceTests: XCTestCase {
             stagingDirectory: stagingDirectory,
             sourceStoreURL: { self.tempStoreURL },
             reloadStore: { reloadStoreCallCount.increment() },
+            lastUserDataChange: { self.lastUserDataChange },
+            withStoreWritesPaused: { copy in
+                self.pauseCount += 1
+                self.areStoreWritesPaused = true
+                defer { self.areStoreWritesPaused = false }
+                try copy()
+            },
             userDefaults: userDefaults
         )
     }
@@ -155,25 +178,25 @@ final class ICloudBackupServiceTests: XCTestCase {
         let service = makeService(clock: clock, destination: destination, userDefaults: userDefaults)
 
         // Seed an initial backup at baseTime.
-        setStoreModificationDate(baseTime)
+        setUserDataChangeDate(baseTime)
         await service.backupIfNeeded(reason: .didEnterBackground)
         XCTAssertEqual(destination.writeCallCount, 1)
 
         // 59 minutes later, data changed: throttle NOT elapsed -> no backup.
         clock.fixedNow = baseTime.addingTimeInterval(59 * 60)
-        setStoreModificationDate(clock.fixedNow)
+        setUserDataChangeDate(clock.fixedNow)
         await service.backupIfNeeded(reason: .didEnterBackground)
         XCTAssertEqual(destination.writeCallCount, 1, "59 minutes: should not back up yet")
 
         // 59 minutes 59 seconds later, data changed: still not elapsed -> no backup.
         clock.fixedNow = baseTime.addingTimeInterval(59 * 60 + 59)
-        setStoreModificationDate(clock.fixedNow)
+        setUserDataChangeDate(clock.fixedNow)
         await service.backupIfNeeded(reason: .didEnterBackground)
         XCTAssertEqual(destination.writeCallCount, 1, "59m59s: should not back up yet")
 
         // 60 minutes later, data changed: throttle elapsed -> backup happens.
         clock.fixedNow = baseTime.addingTimeInterval(60 * 60)
-        setStoreModificationDate(clock.fixedNow)
+        setUserDataChangeDate(clock.fixedNow)
         await service.backupIfNeeded(reason: .didEnterBackground)
         XCTAssertEqual(destination.writeCallCount, 2, "60 minutes: should back up")
     }
@@ -185,7 +208,7 @@ final class ICloudBackupServiceTests: XCTestCase {
         let clock = FakeBackupClock(fixedNow: baseTime)
         let service = makeService(clock: clock, destination: destination, userDefaults: userDefaults)
 
-        setStoreModificationDate(baseTime)
+        setUserDataChangeDate(baseTime)
         await service.backupIfNeeded(reason: .didEnterBackground)
         XCTAssertEqual(destination.writeCallCount, 1)
 
@@ -202,13 +225,105 @@ final class ICloudBackupServiceTests: XCTestCase {
         let clock = FakeBackupClock(fixedNow: baseTime)
         let service = makeService(clock: clock, destination: destination, userDefaults: userDefaults)
 
-        setStoreModificationDate(baseTime)
+        setUserDataChangeDate(baseTime)
         await service.backupIfNeeded(reason: .manual)
         XCTAssertEqual(destination.writeCallCount, 1)
 
         // 1 second later: manual should still force a write even though throttle has not elapsed.
         clock.fixedNow = baseTime.addingTimeInterval(1)
         await service.backupIfNeeded(reason: .manual)
+        XCTAssertEqual(destination.writeCallCount, 2)
+    }
+
+    // MARK: - what counts as changed
+
+    func test_backupIfNeeded_skipsWrite_whenOnlyTheStoreFileIsNewer() async {
+        let baseTime = Date()
+        let destination = FakeBackupDestination()
+        let clock = FakeBackupClock(fixedNow: baseTime)
+        let service = makeService(clock: clock, destination: destination, userDefaults: freshUserDefaults())
+        setUserDataChangeDate(baseTime)
+        await service.backupIfNeeded(reason: .didEnterBackground)
+        XCTAssertEqual(destination.writeCallCount, 1)
+
+        // Quotes were saved for two hours; the user changed nothing.
+        clock.fixedNow = baseTime.addingTimeInterval(2 * 3600)
+        setStoreModificationDate(clock.fixedNow)
+        await service.backupIfNeeded(reason: .didEnterBackground)
+
+        XCTAssertEqual(destination.writeCallCount, 1)
+    }
+
+    func test_backupIfNeeded_skipsWrite_whenNoUserDataChangeWasEverRecorded() async throws {
+        let destination = FakeBackupDestination()
+        let service = makeService(
+            clock: FakeBackupClock(fixedNow: Date()), destination: destination, userDefaults: freshUserDefaults())
+        lastUserDataChange = nil
+
+        await service.backupIfNeeded(reason: .appLaunch)
+        XCTAssertEqual(destination.writeCallCount, 0, "an empty store must not replace a snapshot that can be restored")
+
+        try await service.manualBackupNow()
+        XCTAssertEqual(destination.writeCallCount, 1)
+    }
+
+    // MARK: - changes while a backup runs
+
+    func test_a_change_during_a_backup_is_backed_up_next_time() async throws {
+        for isManual in [false, true] {
+            let baseTime = Date()
+            let destination = FakeBackupDestination()
+            let clock = FakeBackupClock(fixedNow: baseTime)
+            let service = makeService(clock: clock, destination: destination, userDefaults: freshUserDefaults())
+            setUserDataChangeDate(baseTime.addingTimeInterval(-10))
+            destination.onWrite = {
+                self.setUserDataChangeDate(baseTime.addingTimeInterval(5))
+                clock.fixedNow = baseTime.addingTimeInterval(30)
+            }
+            if isManual {
+                try await service.manualBackupNow()
+            } else {
+                await service.backupIfNeeded(reason: .didEnterBackground)
+            }
+            destination.onWrite = {}
+
+            clock.fixedNow = baseTime.addingTimeInterval(2 * 3600)
+            await service.backupIfNeeded(reason: .didEnterBackground)
+
+            XCTAssertEqual(destination.writeCallCount, 2, "manual: \(isManual)")
+        }
+    }
+
+    func test_the_store_is_copied_while_writes_are_paused_and_sent_to_icloud_afterwards() async throws {
+        let destination = FakeBackupDestination()
+        let service = makeService(
+            clock: FakeBackupClock(fixedNow: Date()), destination: destination, userDefaults: freshUserDefaults())
+        destination.onWrite = {
+            XCTAssertFalse(self.areStoreWritesPaused, "the slow iCloud write must not block the app")
+            // A save after the copy does not reach the snapshot.
+            try Data("later".utf8).write(to: self.tempStoreURL)
+        }
+
+        try await service.manualBackupNow()
+
+        XCTAssertEqual(pauseCount, 1)
+        XCTAssertEqual(destination.lastWrittenContent, "test")
+        XCTAssertNotEqual(destination.lastWrittenURL, tempStoreURL)
+    }
+
+    func test_a_failed_backup_leaves_no_copy_and_is_retried() async throws {
+        let destination = FakeBackupDestination()
+        let service = makeService(
+            clock: FakeBackupClock(fixedNow: Date()), destination: destination, userDefaults: freshUserDefaults())
+        destination.onWrite = { throw CocoaError(.fileWriteUnknown) }
+        await service.backupIfNeeded(reason: .didEnterBackground)
+        let written = try XCTUnwrap(destination.lastWrittenURL)
+        XCTAssertNotEqual(written, tempStoreURL)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: written.path))
+
+        destination.onWrite = {}
+        await service.backupIfNeeded(reason: .didEnterBackground)
+
         XCTAssertEqual(destination.writeCallCount, 2)
     }
 
@@ -220,7 +335,7 @@ final class ICloudBackupServiceTests: XCTestCase {
         try await service.manualBackupNow()
 
         XCTAssertEqual(destination.writeCallCount, 1)
-        XCTAssertEqual(destination.lastWrittenURL, tempStoreURL)
+        XCTAssertEqual(destination.lastWrittenContent, "test")
     }
 
     // MARK: - manual backup fails when iCloud is unavailable

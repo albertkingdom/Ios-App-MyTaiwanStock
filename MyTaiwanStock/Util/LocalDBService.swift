@@ -22,6 +22,7 @@ class LocalDBService {
 
     static let shared = LocalDBService()
     var container: NSPersistentContainer
+    let userDataChangeTracker = UserDataChangeTracker()
     private let iCloudAvailabilityChecking: ICloudAvailabilityChecking
 
     // MARK: - Core Data Saving support
@@ -49,10 +50,21 @@ class LocalDBService {
     private init(iCloudAvailabilityChecking: ICloudAvailabilityChecking = DefaultICloudAvailabilityChecker()) {
         self.iCloudAvailabilityChecking = iCloudAvailabilityChecking
         container = LocalDBService.configureContainer()
+        // Read before loading: opening the store can change its files.
+        let storeDate = container.persistentStoreDescriptions.first?.url
+            .flatMap(UserDataChangeTracker.latestModificationDate(ofStoreAt:))
         loadPersistentStores()
+        userDataChangeTracker.seedIfNeeded(storeDate: storeDate, hasUserData: hasUserData())
+        userDataChangeTracker.startObserving(container.viewContext)
 
         if !iCloudAvailabilityChecking.isICloudAvailable() {
             print("LocalDBService: iCloud is not available on this device; iCloud backup will be disabled but local Core Data continues to work normally.")
+        }
+    }
+
+    private func hasUserData() -> Bool {
+        ["List", "StockNo", "InvestHistory", "StockDividend", "CashDividend"].contains { entity in
+            ((try? context.count(for: NSFetchRequest<NSManagedObject>(entityName: entity))) ?? 0) > 0
         }
     }
 
@@ -272,6 +284,15 @@ class LocalDBService {
         
     }
     
+    /// 清除先前的歷程紀錄。沒有任何地方讀取歷程，但報價每次存檔都會新增一筆。
+    func purgePersistentHistory() {
+        do {
+            try context.execute(NSPersistentHistoryChangeRequest.deleteHistory(before: Date()))
+        } catch {
+            print("LocalDBService.purgePersistentHistory failed: \(error)")
+        }
+    }
+
     func fetchStockPriceFromDB(with stockNos: [String]) -> [StockNo]{
         let fetchRequest: NSFetchRequest<StockNo> = StockNo.fetchRequest()
         fetchRequest.predicate = NSPredicate(format: "stockNo IN %@", stockNos)

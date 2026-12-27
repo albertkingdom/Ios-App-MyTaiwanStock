@@ -1025,6 +1025,7 @@
                     </view>
                     <tabBarItem key="tabBarItem" title="統計" image="chart.pie" catalog="system" id="6dz-cc-waA"/>
                     <connections>
+                        <outlet property="chartHeightConstraint" destination="4vL-aC-Ou4" id="q7T-Nc-3Ze"/>
                         <outlet property="pieChartView" destination="7PG-eb-o5j" id="Jsz-RU-SrH"/>
                         <outlet property="segment" destination="Jcf-Fr-t8X" id="f6k-xA-3Uw"/>
                     </connections>

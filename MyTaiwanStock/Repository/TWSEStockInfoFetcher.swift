@@ -28,6 +28,7 @@ struct TWSEStockInfoFetcher {
 
     func fetchOneDayStockInfo(
         stockList: [String],
+        timeout: TimeInterval = 60,
         completionHandler: @escaping (Result<OneDayStockInfo, Error>) -> Void
     ) {
         guard let url = Self.requestURL(stockList: stockList) else {
@@ -35,7 +36,7 @@ struct TWSEStockInfoFetcher {
             return
         }
 
-        let task = URLSession.shared.dataTask(with: url) {
+        let task = URLSession.shared.dataTask(with: URLRequest(url: url, timeoutInterval: timeout)) {
             data,
             response,
             error in

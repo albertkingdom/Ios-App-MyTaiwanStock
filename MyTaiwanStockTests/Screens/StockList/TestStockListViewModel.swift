@@ -356,6 +356,38 @@ struct TestStockListViewModel {
         #expect(cells.last?.stockPrice == "-")
     }
 
+    // MARK: widget quotes
+
+    private final class RecordingWidgetQuotes: WidgetQuoteSaving {
+        var saved: [(quotes: [OneDayStockInfoDetail], fetchedAt: Date)] = []
+        func save(_ quotes: [OneDayStockInfoDetail], fetchedAt: Date) { saved.append((quotes, fetchedAt)) }
+    }
+
+    @available(iOS 16.0, *)
+    @Test(.timeLimit(.minutes(1)))
+    @MainActor
+    func test_repeatFetch_handsReceivedQuotesToTheWidgets() async {
+        let repository = MockNetworkService()
+        let sut = makeIsolatedSUT(repository: repository)
+        let widgetQuotes = RecordingWidgetQuotes()
+        sut.widgetQuotes = widgetQuotes
+        repository.mockOneDayStockInfo = OneDayStockInfo(msgArray: [
+            makeQuote(current: "-", bids: "2115.0000_", asks: "2120.0000_")
+        ])
+        let startedAt = Date()
+        _ = await cellsAfterFetch(sut, ["2330"])
+
+        #expect(widgetQuotes.saved.count == 1)
+        #expect(widgetQuotes.saved.first?.quotes.map(\.current) == ["2117.5"])
+        #expect(widgetQuotes.saved.first?.quotes.first?.isPriceEstimated == true)
+        #expect((startedAt...Date()).contains(widgetQuotes.saved.first?.fetchedAt ?? .distantPast))
+
+        // The kept quote is not new, so it must not be stored with a new time.
+        repository.mockOneDayStockInfoError = URLError(.timedOut)
+        _ = await cellsAfterFetch(sut, ["2330"])
+        #expect(widgetQuotes.saved.count == 1)
+    }
+
     // MARK: screenshot import entry
 
     @Test
@@ -364,6 +396,7 @@ struct TestStockListViewModel {
         let coordinator = MockStockListCoordinator()
         let sut = StockListViewModel(repository: mockRepository, coordinator: coordinator)
         sut.userDefault = UserDefaults(suiteName: "test-\(UUID().uuidString)")
+        sut.widgetQuotes = DiscardingWidgetQuotes()
         let input = makeInput()
         mockRepository.mockStockList = [
             makeListStruct(name: "自選", stockNos: ["2330"]),
@@ -399,6 +432,7 @@ struct TestStockListViewModel {
         let coordinator = MockStockListCoordinator()
         let sut = StockListViewModel(repository: mockRepository, coordinator: coordinator)
         sut.userDefault = UserDefaults(suiteName: "test-\(UUID().uuidString)")
+        sut.widgetQuotes = DiscardingWidgetQuotes()
         let input = makeInput()
         mockRepository.mockStockList = [
             makeListStruct(name: "自選", stockNos: ["2330"]),
@@ -555,6 +589,7 @@ extension TestStockListViewModel {
         let sut = StockListViewModel(
             repository: repository, coordinator: mockCoordinator)
         sut.userDefault = UserDefaults(suiteName: "test-\(UUID().uuidString)")
+        sut.widgetQuotes = DiscardingWidgetQuotes()
         return sut
     }
 

@@ -65,6 +65,7 @@ class StockListViewModel: ObservableObject {
 
     private var subscription = Set<AnyCancellable>()
     var userDefault = UserDefaults(suiteName: "group.a2006mike.myTaiwanStock")
+    var widgetQuotes: WidgetQuoteSaving = WidgetDataPublisher.shared
 
     @Published var isLoading = true {
         didSet {
@@ -309,6 +310,7 @@ class StockListViewModel: ObservableObject {
                     uniquingKeysWith: { first, _ in first }
                 )
                 self.latestQuotes.merge(quotes) { _, new in new }
+                self.widgetQuotes.save(Array(quotes.values), fetchedAt: Date())
                 let cells = self.makeCells(for: stockNos)
                 // 統計分頁用本機的價格計算市值
                 self.repository.updateStockNoInDBwithPrice(stockNos: stockNos, cellViewModels: cells)

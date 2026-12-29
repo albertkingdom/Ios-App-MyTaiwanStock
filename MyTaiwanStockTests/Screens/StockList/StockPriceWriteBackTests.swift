@@ -37,6 +37,7 @@ final class StockPriceWriteBackTests: XCTestCase {
         repository = LocalPriceRepository()
         viewModel = StockListViewModel(repository: repository, coordinator: MockStockListCoordinator())
         viewModel.userDefault = UserDefaults(suiteName: "test-\(UUID().uuidString)")
+        viewModel.widgetQuotes = DiscardingWidgetQuotes()
     }
 
     override func tearDown() async throws {

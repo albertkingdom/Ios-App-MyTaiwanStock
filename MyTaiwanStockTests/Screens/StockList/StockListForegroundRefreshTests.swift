@@ -29,6 +29,7 @@ final class StockListForegroundRefreshTests: XCTestCase {
         ]
         viewModel = StockListViewModel(repository: repository, coordinator: MockStockListCoordinator())
         viewModel.userDefault = UserDefaults(suiteName: "test-\(UUID().uuidString)")
+        viewModel.widgetQuotes = DiscardingWidgetQuotes()
 
         controller = UIStoryboard(name: "Main", bundle: Bundle(for: StockListViewController.self))
             .instantiateViewController(withIdentifier: "stockListVC") as? StockListViewController

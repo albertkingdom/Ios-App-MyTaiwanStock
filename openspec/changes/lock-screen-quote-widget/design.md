@@ -95,6 +95,8 @@
 
 支援 `accessoryRectangular` 與 `accessoryInline`。
 
+系統要求快照時，只有小工具選擇畫面（`isPreview`）使用範例資料；已放置的小工具一律使用自己的股票與已存的報價，不送出請求，避免範例價格被誤認為真實報價。
+
 `StockWidgetBundle` 成為新的 `@main`，包含兩個小工具。`StockWidget` 的 kind 不變，使用者已放置的主畫面小工具不受影響。
 
 ### 鎖定畫面以符號表示漲跌

@@ -18,6 +18,7 @@
 - [x] 3.1 Home Screen widget keeps its placement and colors：主畫面小工具改用 `WidgetQuoteLoader`、`WidgetRefreshPolicy` 與報價時間，移除 `WidgetStockData`；timeline 使用 1.5 的函式，時間文字由 `entry.date` 決定；kind 維持 `StockWidget`。驗證：以 timeline Preview 確認跨日後時間文字加上日期，以 Preview 檢視上漲、下跌、平盤、沿用舊報價與沒有股票；在模擬器先安裝 `mvvm` 版本並放置小工具，再安裝新版，確認小工具仍在並顯示報價
 - [x] 3.2 Choose the stock of the Lock Screen widget：`SelectStockIntent` 與 `StockEntity` 從 `WidgetFollowedStocks.json` 提供選項，未知代號回傳只有代號的項目。驗證：選股的解析邏輯放在共用的 `WidgetFollowedStocks`，以 `WidgetFollowedStocksTests` 涵蓋規格三個情境與沒有股票
 - [x] 3.3 鎖定畫面小工具以 App Intent 選擇股票：新增 `LockScreenQuoteWidget` 的長方形與單行樣式，`StockWidgetBundle` 成為 `@main`；查價與更新時間使用 `WidgetQuoteLoader` 與 `WidgetRefreshPolicy`，timeline 使用 1.5 的函式，時間文字由 `entry.date` 決定。驗證：以 timeline Preview 確認跨日後時間文字加上日期，以 Preview 檢視兩種樣式的上漲、下跌、沒有報價、沒有股票，以及最長的文字（`▼205.00 10.000% 12/28 10:20`）；數字與時間不得被截斷，放不下時縮小字級；延伸功能建置成功且沒有新的警告
+- [x] 3.4 Placed widgets never show sample prices：非預覽的快照改用已存的報價，不送出請求。驗證：`WidgetQuoteLoaderTests` 確認讀取已存報價時沒有請求，且不論多舊都會回傳
 
 ## 4. 整合驗證
 

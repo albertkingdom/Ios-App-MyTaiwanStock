@@ -152,6 +152,20 @@ When a request fails or its response lacks a stock, the widget SHALL keep showin
 - **WHEN** the Home Screen widget shows three stocks and the response holds two of them
 - **THEN** the third SHALL keep its stored quote
 
+### Requirement: Placed widgets never show sample prices
+
+Sample prices SHALL appear only in the widget gallery and in placeholders that the system redacts. When the system asks for a snapshot of a placed widget, the widget SHALL show its own stocks with their stored quotes, without a request.
+
+#### Scenario: Snapshot of a placed widget
+
+- **WHEN** the system asks for a snapshot of a Lock Screen widget set to "6488", and a quote of 578.00 is stored
+- **THEN** the snapshot SHALL show "6488" with "578.00"
+
+#### Scenario: Snapshot without a stored quote
+
+- **WHEN** the system asks for a snapshot of a Lock Screen widget set to "6488", and no quote is stored
+- **THEN** the snapshot SHALL show "6488" with "-"
+
 ### Requirement: App provides quotes and followed stocks to widgets
 
 The app SHALL store the quotes of every successful list request for the widgets. At launch and whenever it leaves the active state, the app SHALL store the stocks of all watchlists and SHALL ask the system to reload the widgets after everything has been stored. A stored quote SHALL be replaced only by one received later. Stored quotes older than 7 days SHALL be deleted.

@@ -14,6 +14,8 @@ class StatisticViewController: UIViewController {
     var subscription = Set<AnyCancellable>()
 
     @IBOutlet weak var pieChartView: PieChartView!
+    @IBOutlet private var chartHeightConstraint: NSLayoutConstraint!
+    private lazy var collapsedChartConstraint = pieChartView.heightAnchor.constraint(equalToConstant: 0)
 
     @IBOutlet weak var segment: UISegmentedControl!
     var scrollView = UIScrollView()
@@ -42,7 +44,7 @@ class StatisticViewController: UIViewController {
         super.viewDidLoad()
         pieChartView.delegate = self
 
-        viewModel = StatisticViewModel()
+        viewModel = viewModel ?? StatisticViewModel()
         bindViewModel()
         
         setupLayout()
@@ -73,8 +75,9 @@ class StatisticViewController: UIViewController {
         NSLayoutConstraint.activate([
             scrollView.topAnchor.constraint(equalTo: segment.bottomAnchor, constant: 10),
             scrollView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            // The safe area keeps the pages clear of a vertical tab bar (iPhone Duo when folded).
+            scrollView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             // Two pages side by side. The content guide gives the scroll view its content size, so it
             // follows the page size whenever the scene resizes.
             stackView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
@@ -113,13 +116,20 @@ class StatisticViewController: UIViewController {
    
     func bindViewModel() {
 
+        viewModel.emptyState
+            .sink(receiveValue: { [weak self] emptyState in
+                self?.show(emptyState)
+            })
+            .store(in: &subscription)
+
         viewModel.stockNoToAssetCombine
             .combineLatest(viewModel.isLoading)
             .sink(receiveValue: { [weak self] (data, isLoading) in
                 
                 print("data \(data) isLoading \(isLoading)")
                 self?.tableView1.reloadData()
-                if data.isEmpty && !isLoading {
+                // In an empty state, the placeholder explains it instead.
+                if data.isEmpty && !isLoading && self?.viewModel.emptyState.value == nil {
                     self?.showWarningPopup()
                 }
             })
@@ -132,6 +142,40 @@ class StatisticViewController: UIViewController {
             .store(in: &subscription)
 
     }
+    /// Replaces the empty parts of the screen with a placeholder: everything when there are no records, or
+    /// the chart and the inventory page when the dividends still have something to show.
+    private func show(_ emptyState: StatisticEmptyState?) {
+        let hidesEverything = emptyState == .noRecords
+        segment.isHidden = hidesEverything
+        scrollView.isHidden = hidesEverything
+        pieChartView.isHidden = emptyState != nil
+        // Without the chart, the segment moves up and the lists get its space.
+        let (old, new) = emptyState == nil
+            ? (collapsedChartConstraint, chartHeightConstraint!)
+            : (chartHeightConstraint!, collapsedChartConstraint)
+        old.isActive = false
+        new.isActive = true
+
+        contentUnavailableConfiguration = hidesEverything ? placeholder(for: .noRecords) : nil
+        switch emptyState {
+        case .onlyDividends?, .noHoldings?:
+            tableView1.backgroundView = UIContentUnavailableView(configuration: placeholder(for: emptyState))
+        case .noRecords?, nil:
+            tableView1.backgroundView = nil
+        }
+    }
+
+    /// The system configuration follows Dynamic Type, dark mode and VoiceOver on its own, and leaves out the
+    /// image when there is no room for it.
+    private func placeholder(for emptyState: StatisticEmptyState?) -> UIContentUnavailableConfiguration {
+        let key = emptyState == .noHoldings ? "statisticVC_sold" : "statisticVC_empty"
+        var configuration = UIContentUnavailableConfiguration.empty()
+        configuration.image = UIImage(named: "StatisticEmpty")
+        configuration.text = "\(key)_title".localized
+        configuration.secondaryText = "\(key)_message".localized
+        return configuration
+    }
+
     func showWarningPopup() {
 
         let alertVC = UIAlertController(title: "Remind", message: "Please add some invest history!", preferredStyle: .alert)

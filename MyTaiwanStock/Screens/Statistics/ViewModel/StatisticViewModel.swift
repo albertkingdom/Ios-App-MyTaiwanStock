@@ -9,12 +9,25 @@ import CoreData
 import Foundation
 import Charts
 
+/// Why the statistics tab has nothing to chart.
+enum StatisticEmptyState {
+    /// No trades and no dividends.
+    case noRecords
+    /// No trades, but there are dividends to show.
+    case onlyDividends
+    /// There are trades, but every stock has been sold.
+    case noHoldings
+}
+
 class StatisticViewModel {
 
     var chartService: ChartService!
     var stockNoToAssetCombine = CurrentValueSubject<[StockStatistic],Never>([])
     var classifiedDividendCombine = CurrentValueSubject<[Dividend], Never>([])
     var allDividendsCombine = CurrentValueSubject<[Dividend], Never>([])
+    /// Nil when there are holdings, and until the records have been read, so a placeholder never shows on a guess.
+    let emptyState = CurrentValueSubject<StatisticEmptyState?, Never>(nil)
+    private let context: NSManagedObjectContext
     
     lazy var fetchedResultsController: NSFetchedResultsController<InvestHistory> = {
     
@@ -23,7 +36,7 @@ class StatisticViewModel {
 
         fetchRequest.sortDescriptors = [sortDescriptor]
 
-        let frc = NSFetchedResultsController(fetchRequest: fetchRequest, managedObjectContext: LocalDBService.shared.context, sectionNameKeyPath: nil, cacheName: nil)
+        let frc = NSFetchedResultsController(fetchRequest: fetchRequest, managedObjectContext: context, sectionNameKeyPath: nil, cacheName: nil)
        
         
         return frc
@@ -31,9 +44,9 @@ class StatisticViewModel {
     var isLoading = PassthroughSubject<Bool, Never>()
     let repository = NetworkServiceImpl()
     
-    init(context: NSManagedObjectContext?) {
+    init(context: NSManagedObjectContext = LocalDBService.shared.context) {
+        self.context = context
     }
-    init() {}
     
     func fetchData(to chart: PieChartView) {
         do {
@@ -53,6 +66,7 @@ class StatisticViewModel {
                 return
             }
             //print("stockNoToAsset \(stockNoToAsset)"
+            emptyState.send(try currentEmptyState(hasTrades: !historyList.isEmpty))
             self.stockNoToAssetCombine.send(stockNoToAsset)
             
             isLoading.send(false)
@@ -62,6 +76,17 @@ class StatisticViewModel {
         }
     }
     
+    /// Judged by the number of shares: a holding whose price is not known yet has an asset of 0 but is not sold.
+    private func currentEmptyState(hasTrades: Bool) throws -> StatisticEmptyState? {
+        guard hasTrades else {
+            let hasDividends = try context.count(for: CashDividend.fetchRequest()) > 0
+                || context.count(for: StockDividend.fetchRequest()) > 0
+            return hasDividends ? .onlyDividends : .noRecords
+        }
+        let hasHoldings = chartService.pieChartData?.contains { $0.stockAmount > 0 } ?? false
+        return hasHoldings ? nil : .noHoldings
+    }
+
     func prepareChart(with chart: PieChartView) {
         
         chartService.prepareForPieChart(pieChartView: chart)

@@ -190,6 +190,204 @@ struct TestStockListViewModel {
         #expect(mockRepository.deletedListName == "自選")
     }
 
+    // MARK: quote display
+
+    // 2330 on 2026-12-24: 2065 -> 2120 is +2.663%, whatever the open price is.
+    @Test(arguments: ["10:15:00", "13:30:00"])
+    func test_cell_diffPercent_isAgainstYesterdayCloseInPercent(time: String) {
+        let cell = StockCellViewModel(
+            stock: makeQuote(current: "2120.0000", time: time),
+            priceDiffInPercentage: .Percentage)
+
+        #expect(cell.stockPriceDiff == "55.00")
+        #expect(cell.stockPriceDiffPercent == "2.663%")
+    }
+
+    @Test
+    func test_cell_whenYesterdayPriceIsMissing_showsNoDiff() {
+        let cell = StockCellViewModel(
+            stock: makeQuote(current: "2120.0000", yesterDayPrice: "0"),
+            priceDiffInPercentage: .Percentage)
+
+        #expect(cell.stockPrice == "2120.00")
+        #expect(cell.stockPriceDiff == "-")
+        #expect(cell.stockPriceDiffPercent == "-")
+    }
+
+    // TWSE sends "-" as the trade price when nothing traded in the latest
+    // matching round, which happens all the time during the session.
+    @available(iOS 16.0, *)
+    @Test(.timeLimit(.minutes(1)))
+    @MainActor
+    func test_repeatFetch_whenNoTradeInLatestRound_keepsLastTradePrice() async {
+        let repository = MockNetworkService()
+        let sut = makeIsolatedSUT(repository: repository)
+        repository.mockOneDayStockInfo = OneDayStockInfo(msgArray: [makeQuote(current: "2120.0000")])
+        _ = await cellsAfterFetch(sut, ["2330"])
+
+        // Two rounds in a row, so the kept price must survive being reused.
+        repository.mockOneDayStockInfo = OneDayStockInfo(msgArray: [makeQuote(current: "-")])
+        _ = await cellsAfterFetch(sut, ["2330"])
+        let cells = await cellsAfterFetch(sut, ["2330"])
+
+        #expect(cells.first?.stockPrice == "2120.00")
+        #expect(cells.first?.stockPriceDiff == "55.00")
+    }
+
+    @available(iOS 16.0, *)
+    @Test(.timeLimit(.minutes(1)))
+    @MainActor
+    func test_repeatFetch_whenLastTradeIsFromAnotherDay_doesNotReuseIt() async {
+        let repository = MockNetworkService()
+        let sut = makeIsolatedSUT(repository: repository)
+        repository.mockOneDayStockInfo = OneDayStockInfo(msgArray: [
+            makeQuote(current: "2000.0000", date: "20261223")
+        ])
+        _ = await cellsAfterFetch(sut, ["2330"])
+
+        repository.mockOneDayStockInfo = OneDayStockInfo(msgArray: [
+            makeQuote(current: "-", bids: "2115.0000_2110.0000_", asks: "2120.0000_2125.0000_")
+        ])
+        let cells = await cellsAfterFetch(sut, ["2330"])
+
+        #expect(cells.first?.stockPrice == "2117.50")
+    }
+
+    // First fetch of the session: no earlier trade price to fall back on.
+    // Limit up/down leaves one side of the book empty.
+    @available(iOS 16.0, *)
+    @Test(.timeLimit(.minutes(1)), arguments: [
+        ("2115.0000_2110.0000_", "2120.0000_2125.0000_", "2117.50", "52.50"),
+        ("2270.0000_2265.0000_", "-", "2270.00", "205.00"),
+        ("0.0000_2270.0000_", "-", "2270.00", "205.00"),
+        ("-", "1860.0000_1865.0000_", "1860.00", "-205.00"),
+        ("-", "-", "2065.00", "-"),
+    ])
+    @MainActor
+    func test_repeatFetch_whenNoTradePriceYet_usesBestBidAndAsk(
+        bids: String, asks: String, price: String, diff: String
+    ) async {
+        let repository = MockNetworkService()
+        let sut = makeIsolatedSUT(repository: repository)
+        repository.mockOneDayStockInfo = OneDayStockInfo(msgArray: [
+            makeQuote(current: "-", bids: bids, asks: asks)
+        ])
+
+        let cells = await cellsAfterFetch(sut, ["2330"])
+
+        #expect(cells.first?.stockPrice == price)
+        #expect(cells.first?.stockPriceDiff == diff)
+    }
+
+    // The real 1213 response of 2026-12-24: nothing traded in the last round,
+    // but "trade" still holds the last trade of the day.
+    @available(iOS 16.0, *)
+    @Test(.timeLimit(.minutes(1)))
+    @MainActor
+    func test_repeatFetch_whenResponseHasLastTrade_usesItInsteadOfBidAndAsk() async throws {
+        let repository = MockNetworkService()
+        let sut = makeIsolatedSUT(repository: repository)
+        repository.mockOneDayStockInfo = try JSONDecoder().decode(OneDayStockInfo.self, from: Data("""
+            {"msgArray":[{"c":"1213","n":"大飲","nf":"大西洋飲料股份有限公司","d":"20261224","t":"13:30:00",
+            "o":"6.8000","h":"6.8000","l":"6.3500","y":"6.8800","z":"-",
+            "a":"6.7800_6.7900_6.8000_6.8200_7.4900_","b":"6.3500_6.3300_6.3200_6.2500_6.2100_",
+            "trade":{"t":"12:31:40","v":2,"z":"6.3500","ft":20}}]}
+            """.utf8))
+
+        let cells = await cellsAfterFetch(sut, ["1213"])
+
+        #expect(cells.first?.stockPrice == "6.35")
+        #expect(cells.first?.stockPriceDiff == "-0.53")
+    }
+
+    // An estimate from the order book is not a trade, so it must follow the
+    // book on the next round instead of being kept as the last trade price.
+    @available(iOS 16.0, *)
+    @Test(.timeLimit(.minutes(1)))
+    @MainActor
+    func test_repeatFetch_whenStillNoTradePrice_followsTheLatestBidAndAsk() async {
+        let repository = MockNetworkService()
+        let sut = makeIsolatedSUT(repository: repository)
+        repository.mockOneDayStockInfo = OneDayStockInfo(msgArray: [
+            makeQuote(current: "-", bids: "2115.0000_", asks: "2120.0000_")
+        ])
+        _ = await cellsAfterFetch(sut, ["2330"])
+
+        repository.mockOneDayStockInfo = OneDayStockInfo(msgArray: [
+            makeQuote(current: "-", bids: "2125.0000_", asks: "2130.0000_")
+        ])
+        let cells = await cellsAfterFetch(sut, ["2330"])
+
+        #expect(cells.first?.stockPrice == "2127.50")
+    }
+
+    // Before the first trade of the day the book only holds trial orders.
+    @available(iOS 16.0, *)
+    @Test(.timeLimit(.minutes(1)))
+    @MainActor
+    func test_repeatFetch_beforeFirstTradeOfTheDay_showsYesterdayClose() async {
+        let repository = MockNetworkService()
+        let sut = makeIsolatedSUT(repository: repository)
+        repository.mockOneDayStockInfo = OneDayStockInfo(msgArray: [
+            makeQuote(current: "-", open: "-", bids: "2115.0000_", asks: "2120.0000_")
+        ])
+
+        let cells = await cellsAfterFetch(sut, ["2330"])
+
+        #expect(cells.first?.stockPrice == "2065.00")
+        #expect(cells.first?.stockPriceDiff == "-")
+    }
+
+    @available(iOS 16.0, *)
+    @Test(.timeLimit(.minutes(1)))
+    @MainActor
+    func test_repeatFetch_whenRequestFails_keepsPreviousQuotes() async {
+        let repository = MockNetworkService()
+        let sut = makeIsolatedSUT(repository: repository)
+        repository.mockOneDayStockInfo = OneDayStockInfo(msgArray: [makeQuote(current: "2120.0000")])
+        _ = await cellsAfterFetch(sut, ["2330"])
+
+        repository.mockOneDayStockInfoError = URLError(.timedOut)
+        let cells = await cellsAfterFetch(sut, ["2330", "2317"])
+
+        #expect(cells.map(\.stockNo) == ["2330", "2317"])
+        #expect(cells.first?.stockPrice == "2120.00")
+        #expect(cells.first?.stockShortName == "台積電")
+        #expect(cells.last?.stockPrice == "-")
+    }
+
+    // MARK: widget quotes
+
+    private final class RecordingWidgetQuotes: WidgetQuoteSaving {
+        var saved: [(quotes: [OneDayStockInfoDetail], fetchedAt: Date)] = []
+        func save(_ quotes: [OneDayStockInfoDetail], fetchedAt: Date) { saved.append((quotes, fetchedAt)) }
+    }
+
+    @available(iOS 16.0, *)
+    @Test(.timeLimit(.minutes(1)))
+    @MainActor
+    func test_repeatFetch_handsReceivedQuotesToTheWidgets() async {
+        let repository = MockNetworkService()
+        let sut = makeIsolatedSUT(repository: repository)
+        let widgetQuotes = RecordingWidgetQuotes()
+        sut.widgetQuotes = widgetQuotes
+        repository.mockOneDayStockInfo = OneDayStockInfo(msgArray: [
+            makeQuote(current: "-", bids: "2115.0000_", asks: "2120.0000_")
+        ])
+        let startedAt = Date()
+        _ = await cellsAfterFetch(sut, ["2330"])
+
+        #expect(widgetQuotes.saved.count == 1)
+        #expect(widgetQuotes.saved.first?.quotes.map(\.current) == ["2117.5"])
+        #expect(widgetQuotes.saved.first?.quotes.first?.isPriceEstimated == true)
+        #expect((startedAt...Date()).contains(widgetQuotes.saved.first?.fetchedAt ?? .distantPast))
+
+        // The kept quote is not new, so it must not be stored with a new time.
+        repository.mockOneDayStockInfoError = URLError(.timedOut)
+        _ = await cellsAfterFetch(sut, ["2330"])
+        #expect(widgetQuotes.saved.count == 1)
+    }
+
     // MARK: screenshot import entry
 
     @Test
@@ -198,6 +396,7 @@ struct TestStockListViewModel {
         let coordinator = MockStockListCoordinator()
         let sut = StockListViewModel(repository: mockRepository, coordinator: coordinator)
         sut.userDefault = UserDefaults(suiteName: "test-\(UUID().uuidString)")
+        sut.widgetQuotes = DiscardingWidgetQuotes()
         let input = makeInput()
         mockRepository.mockStockList = [
             makeListStruct(name: "自選", stockNos: ["2330"]),
@@ -233,6 +432,7 @@ struct TestStockListViewModel {
         let coordinator = MockStockListCoordinator()
         let sut = StockListViewModel(repository: mockRepository, coordinator: coordinator)
         sut.userDefault = UserDefaults(suiteName: "test-\(UUID().uuidString)")
+        sut.widgetQuotes = DiscardingWidgetQuotes()
         let input = makeInput()
         mockRepository.mockStockList = [
             makeListStruct(name: "自選", stockNos: ["2330"]),
@@ -389,6 +589,7 @@ extension TestStockListViewModel {
         let sut = StockListViewModel(
             repository: repository, coordinator: mockCoordinator)
         sut.userDefault = UserDefaults(suiteName: "test-\(UUID().uuidString)")
+        sut.widgetQuotes = DiscardingWidgetQuotes()
         return sut
     }
 
@@ -420,6 +621,39 @@ extension TestStockListViewModel {
             return cells
         }
         return []
+    }
+
+    /// Fetches once and returns the cells that fetch produced.
+    @MainActor
+    private func cellsAfterFetch(_ sut: StockListViewModel, _ stockNos: [String]) async
+        -> [StockCellViewModel]
+    {
+        var cancellable: AnyCancellable?
+        let cells = await withCheckedContinuation { continuation in
+            cancellable = sut.stockCellDatasCombine
+                .dropFirst()
+                .first()
+                .sink { continuation.resume(returning: $0) }
+            sut.repeatFetch(stockNos: stockNos)
+        }
+        cancellable?.cancel()
+        sut.cancelTimer()
+        return cells
+    }
+
+    /// A 2330 quote as TWSE sends it during the 2026-12-24 session.
+    private func makeQuote(
+        current: String, open: String = "2100.0000", yesterDayPrice: String = "2065.0000",
+        time: String = "10:15:00", date: String = "20261224",
+        bids: String = "-", asks: String = "-"
+    ) -> OneDayStockInfoDetail {
+        let json = [
+            "c": "2330", "n": "台積電", "nf": "台灣積體電路製造股份有限公司",
+            "o": open, "l": "2095.0000", "h": "2140.0000", "z": current,
+            "y": yesterDayPrice, "t": time, "d": date, "b": bids, "a": asks,
+        ]
+        let data = try! JSONEncoder().encode(json)
+        return try! JSONDecoder().decode(OneDayStockInfoDetail.self, from: data)
     }
 
     // OneDayStockInfoDetail only exposes `init(from decoder:)`, so build test
@@ -534,6 +768,7 @@ class MockNetworkService: NetworkService {
     // MARK: - Test Properties
     var mockStockList: [MyTaiwanStock.ListStruct] = []
     var mockOneDayStockInfo = OneDayStockInfo(msgArray: [])
+    var mockOneDayStockInfoError: Error?
     var fetchOneDayStockInfoCalled = false
     var lastFetchedStockList: [String] = []
 
@@ -547,6 +782,9 @@ class MockNetworkService: NetworkService {
     > {
         fetchOneDayStockInfoCalled = true
         lastFetchedStockList = stockList
+        if let mockOneDayStockInfoError {
+            return Fail(error: mockOneDayStockInfoError).eraseToAnyPublisher()
+        }
         return Just(mockOneDayStockInfo)
             .setFailureType(to: Error.self)
             .eraseToAnyPublisher()

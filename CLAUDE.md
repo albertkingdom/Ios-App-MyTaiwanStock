@@ -64,6 +64,10 @@ Bug 修正必須在 `fix/{版號}/{問題名稱}` 分支上實作，例如 `fix/
 - feature／fix 分支合併進 `mvvm`；發版時再把 `mvvm` merge 進 `release`（同樣用 merge commit）
 - 上一個 PR 合併後，才從最新的 `mvvm` 切下一個分支，避免把未合併的 commit 帶進新分支
 
+# iPhone Duo 模擬器
+
+iPhone Duo 模擬器需要 Xcode 27.1 以上，目前使用 27.3（`/Applications/Xcode.app`）。本機跑完整測試時加上 `-parallel-testing-enabled NO`，平行執行會有不相關的測試失敗。CI 用的版本不變。
+
 # Bug Fix Workflow
 
 修 bug（含 crash report、tester 回報）必須依序：

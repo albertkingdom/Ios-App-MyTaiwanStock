@@ -83,6 +83,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         setInitialViewController(in: window)
         window.makeKeyAndVisible()
 
+        publishWidgetData()
         triggerICloudBackupIfEnabled(reason: .appLaunch)
         offerICloudRestoreIfApplicable(presentingWindow: window)
 
@@ -113,6 +114,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneWillResignActive(_ scene: UIScene) {
         // Called when the scene will move from an active state to an inactive state.
         // This may occur due to temporary interruptions (ex. an incoming phone call).
+        publishWidgetData()
+    }
+
+    private func publishWidgetData() {
+        WidgetDataPublisher.shared.publish(
+            lists: LocalDBService.shared.fetchAllListFromDB(),
+            entries: StockListRepository.shared.entries)
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) {

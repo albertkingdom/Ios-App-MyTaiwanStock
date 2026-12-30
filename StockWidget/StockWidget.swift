@@ -11,183 +11,149 @@ import os
 
 let logger = Logger(subsystem: "com.a2006mike.MyTaiwanStock", category: "YourCategory")
 
-struct Provider: TimelineProvider {
-    let repository = TWSEStockInfoFetcher()
+/// One moment of a widget. The texts depend on `date`, because a quote names its day once it is no
+/// longer from today.
+struct QuoteEntry: TimelineEntry {
+    let date: Date
+    let stocks: [WidgetQuoteText]
+}
 
-    // fake data showed before real data
-    func placeholder(in context: Context) -> SimpleEntry {
-        SimpleEntry(date: Date(), stockList: [WidgetStockData(stockNo: "0050",
-                                                              current: "130",
-                                                              shortName: "台50",
-                                                              yesterDayPrice: "1.0")])
-    }
-    // preview when picking widget
-    func getSnapshot(in context: Context, completion: @escaping (SimpleEntry) -> ()) {
-        let entry = SimpleEntry(date: Date(), stockList: [WidgetStockData(stockNo: "0050",
-                                                                          current: "130",
-                                                                          shortName: "台50",
-                                                                          yesterDayPrice: "1.0")])
-        completion(entry)
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> ()) {
-        let currentDate = Date()
-        let reloadDate = Calendar.current.date(byAdding: .minute,
-                                                  value: 15,
-                                                  to: currentDate)!
-        let stockNos = retrieveStockNos()
-
-        guard !stockNos.isEmpty else {
-            let entry = placeholderEntry()
-            let timeline = Timeline(entries: [entry], policy: .after(reloadDate))
-            completion(timeline)
-            return
+enum QuoteTimeline {
+    /// Loads the stocks and plans the next refresh.
+    static func make(for stocks: [WidgetStock], loader: WidgetQuoteLoader = WidgetQuoteLoader()) async -> Timeline<QuoteEntry> {
+        let load = await loader.load(stocks.map(\.code))
+        if load.outcome == .failed {
+            logger.error("Widget fetch failed; showing stored quotes")
         }
+        let texts = stocks.map { WidgetQuoteText(code: $0.code, name: $0.name, stored: load.quotes[$0.code]) }
+        let now = Date()
+        return Timeline(
+            entries: WidgetRefreshPolicy.entryDates(from: now).map { QuoteEntry(date: $0, stocks: texts) },
+            policy: .after(WidgetRefreshPolicy.nextRefresh(after: now, outcome: load.outcome)))
+    }
 
-        repository.fetchOneDayStockInfo(stockList: stockNos) { result in
-            switch result {
-            case .success(let data):
-                guard !data.msgArray.isEmpty else {
-                    let entry = placeholderEntry()
-                    let timeline = Timeline(entries: [entry], policy: .after(reloadDate))
-                    completion(timeline)
-                    return
-                }
-                var stockDatas = data.msgArray.map { priceData in
-                    WidgetStockData(stockNo: priceData.stockNo,
-                                    current: priceData.current,
-                                    shortName: priceData.shortName,
-                                    yesterDayPrice: priceData.yesterDayPrice)
-                }
-                if stockDatas.count > 3 {
-                    stockDatas = Array(stockDatas[0...2])
-                }
-                let entry = SimpleEntry(date: currentDate, stockList: stockDatas)
-                let timeline = Timeline(entries: [entry], policy: .after(reloadDate))
-                completion(timeline)
-            case .failure(let error):
-                logger.error("Widget fetch failed: \(error.localizedDescription)")
-                let entry = placeholderEntry()
-                let timeline = Timeline(entries: [entry], policy: .after(reloadDate))
-                completion(timeline)
+    /// The entry for a moment when the system cannot wait for a request. It uses real quotes, because sample
+    /// prices in a widget the user has placed would look real.
+    static func snapshot(of stocks: [WidgetStock], loader: WidgetQuoteLoader = WidgetQuoteLoader()) -> QuoteEntry {
+        let quotes = loader.stored(stocks.map(\.code))
+        return QuoteEntry(
+            date: Date(),
+            stocks: stocks.map { WidgetQuoteText(code: $0.code, name: $0.name, stored: quotes[$0.code]) })
+    }
+
+    /// Shown while the system has no real entry, and in the widget gallery.
+    static let sample = [
+        sampleText("2330", "台積電", "2120.0000", "2065.0000"),
+        sampleText("0050", "元大台灣50", "89.2500", "87.0500"),
+    ]
+
+    static func sampleText(
+        _ code: String, _ name: String, _ price: String, _ reference: String,
+        date: String = "20261224", time: String = "13:30:00"
+    ) -> WidgetQuoteText {
+        let json = ["c": code, "n": name, "z": price, "y": reference, "o": price, "d": date, "t": time]
+        let quote = (try? JSONEncoder().encode(json))
+            .flatMap { try? JSONDecoder().decode(OneDayStockInfoDetail.self, from: $0) }
+        return WidgetQuoteText(
+            code: code, name: name, stored: quote.map { StoredWidgetQuote(quote: $0, fetchedAt: Date()) })
+    }
+
+    /// 2026-12-24 10:00 in Taipei, the day of the sample quotes.
+    static let sampleDate = Date(timeIntervalSince1970: 1_798_077_600)
+}
+
+struct Provider: TimelineProvider {
+    private static let maximumStocks = 3
+
+    func placeholder(in context: Context) -> QuoteEntry {
+        QuoteEntry(date: QuoteTimeline.sampleDate, stocks: QuoteTimeline.sample)
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (QuoteEntry) -> ()) {
+        completion(context.isPreview ? placeholder(in: context) : QuoteTimeline.snapshot(of: Self.stocks()))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<QuoteEntry>) -> ()) {
+        Task { completion(await QuoteTimeline.make(for: Self.stocks())) }
+    }
+
+    private static func stocks() -> [WidgetStock] {
+        let followed = WidgetFollowedStocks.forAppGroup()
+        return WidgetFollowedStocks.currentList().prefix(maximumStocks).map(followed.stock(forCode:))
+    }
+}
+
+struct StockWidgetEntryView: View {
+    let entry: QuoteEntry
+
+    var body: some View {
+        Group {
+            if entry.stocks.isEmpty {
+                Text("請在 App 加入股票")
+                    .foregroundColor(.secondary)
+            } else {
+                quotes
             }
         }
+        .frame(maxHeight: .infinity)
+        .padding(.horizontal, 10)
+        .widgetBackground(Color(.systemBackground))
     }
 
-    private func placeholderEntry() -> SimpleEntry {
-        SimpleEntry(date: Date(), stockList: [
-            WidgetStockData(stockNo: "請開啟App",
-                            current: "載入中",
-                            shortName: "",
-                            yesterDayPrice: "0")
-        ])
-    }
-    
-    func retrieveStockNos() -> [String] {
-        let userDefault = UserDefaults(suiteName: "group.a2006mike.myTaiwanStock")
-        guard let stockNos = userDefault?.object(forKey: "stockNos") as? [String] else { return [] }
-        return stockNos.filter { !$0.isEmpty }
-    }
-}
-    
-
-struct SimpleEntry: TimelineEntry {
-    let date: Date
-    let stockList: [WidgetStockData]
-}
-
-
-struct StockWidgetEntryView : View {
-    var entry: Provider.Entry
-
-    private let dateFormatter: DateFormatter = {
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "yyyy/MM/dd hh:mm a"
-        return dateFormatter
-    }()
-    
-   
-    var body: some View {
-
-        
+    private var quotes: some View {
         VStack(spacing: 0) {
-            ForEach(entry.stockList) { item in
+            ForEach(entry.stocks, id: \.code) { stock in
                 HStack(alignment: .center) {
                     VStack {
-                        Text(item.stockNo)
+                        Text(stock.code)
                             .font(.body)
                             .foregroundColor(.primary)
-                            .fontWeight(Font.Weight.bold)
+                            .fontWeight(.bold)
                             .frame(maxWidth: .infinity)
-                        
-                        Text(item.shortName)
-                            .font(Font.system(size: 12, weight: .regular, design: .default))
+
+                        Text(stock.name)
+                            .font(.system(size: 12))
                             .foregroundColor(.secondary)
                             .multilineTextAlignment(.center)
                     }
                     Spacer()
-                    Text(formatString(price: item.current, fallback: item.yesterDayPrice))
-                        .fontWeight(Font.Weight.bold)
+                    Text(stock.price)
+                        .fontWeight(.bold)
                         .foregroundColor(.primary)
                         .frame(maxWidth: .infinity, alignment: .trailing)
 
-                    Text(item.diff)
-                        .fontWeight(Font.Weight.bold)
+                    Text(stock.direction == .down ? "-\(stock.change)" : stock.change)
+                        .fontWeight(.bold)
                         .frame(maxWidth: .infinity, alignment: .trailing)
-                        .foregroundColor(formatColor(diff: item.diff))
-
+                        .foregroundColor(color(of: stock.direction))
                 }
                 .padding(.trailing)
                 .frame(maxWidth: .infinity)
-                
+
                 Divider()
             }
-            
+
             Spacer()
-            HStack(){
+            HStack {
                 Image(systemName: "clock")
-                Text(dateFormatter.string(from: entry.date))
+                Text(WidgetQuoteText.earliestTimeText(of: entry.stocks, on: entry.date))
             }
-            .padding(.all, 5)
+            .padding(5)
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundColor(.secondary)
             .font(.system(size: 12))
-            
-           
-            
-                
-        }
-        .frame(maxHeight: .infinity)
-        .padding([.top,.bottom], 0)
-        .padding([.horizontal], 10)
-        .widgetBackground(Color(.systemBackground))
-
-    }
-    
-    func formatString(price: String, fallback: String) -> String {
-
-        if let currentPrice = Float(price) {
-            return String(format: "%.2f", currentPrice)
-        } else if let fallbackPrice = Float(fallback) {
-            return String(format: "%.2f", fallbackPrice)
-        } else {
-            return "-"
         }
     }
-    func formatColor(diff: String) -> Color {
-        if diff == "-" {
-            return .primary
-        }
-        if let floatDiff = Float(diff), floatDiff > 0.0 {
-            return Color.red
-        } else {
-            return Color.green
+
+    private func color(of direction: WidgetQuoteText.Direction) -> Color {
+        switch direction {
+        case .up: return .red
+        case .down: return .green
+        case .flat: return .primary
         }
     }
 }
 
-
-@main
 struct StockWidget: Widget {
     let kind: String = "StockWidget"
     var body: some WidgetConfiguration {
@@ -201,20 +167,16 @@ struct StockWidget: Widget {
     }
 }
 
-struct StockWidget_Previews: PreviewProvider {
-    static let entryTemplate = SimpleEntry(
-        date: Date(),
-        stockList: [
-            WidgetStockData(stockNo: "0050", current: "130.0", shortName: "台50", yesterDayPrice: "1.0"),
-            WidgetStockData(stockNo: "0056", current: "30", shortName: "台56", yesterDayPrice: "29.0"),
-            WidgetStockData(stockNo: "0050", current: "130.0", shortName: "台50", yesterDayPrice: "1.0"),
-            WidgetStockData(stockNo: "0056", current: "30", shortName: "台56", yesterDayPrice: "29.0")
-        ]
-    )
-    
-    static var previews: some View {
-        StockWidgetEntryView(
-            entry: entryTemplate
-        ).previewContext(WidgetPreviewContext(family: .systemMedium))
-    }
+#Preview("跨日與漲跌", as: .systemMedium) {
+    StockWidget()
+} timeline: {
+    let stocks = [
+        QuoteTimeline.sampleText("0050", "元大台灣50", "87.0500", "87.0500"),
+        QuoteTimeline.sampleText("1213", "大飲", "6.3500", "6.8800"),
+        QuoteTimeline.sampleText("2330", "台積電", "2120.0000", "2065.0000"),
+    ]
+    QuoteEntry(date: QuoteTimeline.sampleDate, stocks: stocks)
+    QuoteEntry(date: WidgetRefreshPolicy.entryDates(from: QuoteTimeline.sampleDate)[1], stocks: stocks)
+    QuoteEntry(date: QuoteTimeline.sampleDate, stocks: [WidgetQuoteText(code: "2330", name: "台積電", stored: nil)])
+    QuoteEntry(date: QuoteTimeline.sampleDate, stocks: [])
 }

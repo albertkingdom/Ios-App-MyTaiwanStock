@@ -50,6 +50,8 @@ actor DefaultICloudBackupService: ICloudBackupService {
     private let stagingDirectory: URL
     private let sourceStoreURL: () -> URL?
     private let reloadStore: () throws -> Void
+    private let lastUserDataChange: () -> Date?
+    private let withStoreWritesPaused: (() throws -> Void) throws -> Void
     private let userDefaults: UserDefaults
 
     init(
@@ -62,6 +64,8 @@ actor DefaultICloudBackupService: ICloudBackupService {
         stagingDirectory: URL = FileManager.default.temporaryDirectory.appendingPathComponent("ICloudRestoreStaging", isDirectory: true),
         sourceStoreURL: @escaping () -> URL?,
         reloadStore: @escaping () throws -> Void,
+        lastUserDataChange: @escaping () -> Date?,
+        withStoreWritesPaused: @escaping (() throws -> Void) throws -> Void,
         userDefaults: UserDefaults = .standard
     ) {
         self.clock = clock
@@ -73,6 +77,8 @@ actor DefaultICloudBackupService: ICloudBackupService {
         self.stagingDirectory = stagingDirectory
         self.sourceStoreURL = sourceStoreURL
         self.reloadStore = reloadStore
+        self.lastUserDataChange = lastUserDataChange
+        self.withStoreWritesPaused = withStoreWritesPaused
         self.userDefaults = userDefaults
     }
 
@@ -91,12 +97,11 @@ actor DefaultICloudBackupService: ICloudBackupService {
         }
 
         if reason != .manual {
-            guard shouldBackup(storeURL: storeURL) else { return }
+            guard shouldBackup() else { return }
         }
 
         do {
-            try destination.write(snapshotAt: storeURL)
-            lastBackupDate = clock.now()
+            try writeSnapshot(of: storeURL)
         } catch {
             print("ICloudBackupService: backup failed: \(error)")
         }
@@ -107,8 +112,20 @@ actor DefaultICloudBackupService: ICloudBackupService {
             throw ICloudBackupServiceError.iCloudUnavailable
         }
         guard let storeURL = sourceStoreURL(), FileManager.default.fileExists(atPath: storeURL.path) else { return }
-        try destination.write(snapshotAt: storeURL)
-        lastBackupDate = clock.now()
+        try writeSnapshot(of: storeURL)
+    }
+
+    /// Copies the store while nothing is written to it, then sends the copy to iCloud without holding
+    /// the app up. The backup counts from before the copy, so a change made meanwhile is picked up next time.
+    private func writeSnapshot(of storeURL: URL) throws {
+        let startDate = clock.now()
+        let staging = stagingDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: staging) }
+        try withStoreWritesPaused {
+            try SnapshotStaging.copy(SQLiteStoreFileSet(mainURL: storeURL), into: [staging])
+        }
+        try destination.write(snapshotAt: staging.appendingPathComponent(storeURL.lastPathComponent))
+        lastBackupDate = startDate
     }
 
     func hasSnapshotAvailable() -> Bool {
@@ -158,20 +175,15 @@ actor DefaultICloudBackupService: ICloudBackupService {
         try reloadStore()
     }
 
-    /// A backup is due when data changed since the last backup (store file modified
-    /// after the last backup timestamp) and the throttle window has elapsed.
-    private func shouldBackup(storeURL: URL) -> Bool {
+    /// An automatic backup is due when user data changed since the last backup and the throttle window
+    /// has elapsed. A device that never recorded a change, such as a fresh install, has nothing to back
+    /// up and must not replace the snapshot the user is about to be offered.
+    private func shouldBackup() -> Bool {
+        guard let changeDate = lastUserDataChange() else { return false }
         guard let lastBackupDate else { return true }
 
-        guard let attributes = try? FileManager.default.attributesOfItem(atPath: storeURL.path),
-              let modificationDate = attributes[.modificationDate] as? Date
-        else {
-            return true
-        }
-
-        let hasChanged = modificationDate > lastBackupDate
         let throttleElapsed = clock.now().timeIntervalSince(lastBackupDate) >= Self.throttleInterval
-        return hasChanged && throttleElapsed
+        return changeDate > lastBackupDate && throttleElapsed
     }
 }
 
@@ -192,6 +204,13 @@ extension DefaultICloudBackupService {
         },
         reloadStore: {
             try LocalDBService.shared.reloadPersistentStore()
+        },
+        lastUserDataChange: {
+            LocalDBService.shared.userDataChangeTracker.lastChangeDate
+        },
+        withStoreWritesPaused: { copy in
+            // The app only writes through the view context, so nothing is saved while this runs.
+            try LocalDBService.shared.context.performAndWait { try copy() }
         }
     )
 }
